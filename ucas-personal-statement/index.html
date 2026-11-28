@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UCAS Personal Statement Character Counter</title>
+  <style>
+    :root { --bg:#f7f7f5; --card:#fff; --text:#1d1d1b; --muted:#6b6b66; --accent:#2f6fed; --border:#d9d9d4; --ok:#2e8b57; --warn:#c77700; --over:#c0392b; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --ok:#4cc184; --warn:#e6a23c; --over:#ff6b5b; }
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+    .container { max-width:720px; margin:0 auto; padding:2rem 1rem; }
+    h1 { font-size:1.6rem; margin:0 0 .25rem; }
+    .intro, .note { color:var(--muted); margin:0 0 1.25rem; }
+    textarea { width:100%; min-height:300px; padding:.9rem; font:inherit; color:var(--text); background:var(--card); border:1px solid var(--border); border-radius:10px; resize:vertical; }
+    textarea:focus { outline:2px solid var(--accent); outline-offset:1px; }
+    .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:.75rem; margin:1.25rem 0; }
+    .stat { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:.9rem; text-align:center; }
+    .stat span { display:block; font-size:1.5rem; font-weight:600; }
+    .stat label { font-size:.85rem; color:var(--muted); }
+    .bar { height:10px; background:var(--border); border-radius:6px; overflow:hidden; margin-top:.5rem; }
+    .bar div { height:100%; width:0; background:var(--ok); transition:width .15s, background .15s; }
+    .status { font-weight:600; margin:.5rem 0; min-height:1.5em; }
+    .donate { color:var(--muted); font-size:.95rem; }
+    .donate a { color:var(--accent); }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>UCAS Personal Statement Counter</h1>
+    <p class="intro">Check your personal statement against the UCAS limits of 4,000 characters and 47 lines. Spaces and line breaks count toward the limit.</p>
+
+    <textarea id="input" placeholder="Paste or write your personal statement here..."></textarea>
+
+    <div class="stats">
+      <div class="stat"><span id="chars">0</span><label>of 4,000 characters</label><div class="bar"><div id="charBar"></div></div></div>
+      <div class="stat"><span id="lines">0</span><label>of 47 lines</label><div class="bar"><div id="lineBar"></div></div></div>
+      <div class="stat"><span id="words">0</span><label>Words</label></div>
+    </div>
+
+    <p id="status" class="status"></p>
+    <p class="note">Limits are based on UCAS guidance. Check the current rules at ucas.com before submitting, as they can change.</p>
+
+    <p class="donate">
+      Found this useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      const MAX_CHARS = 4000;
+      const MAX_LINES = 47;
+      const input = document.getElementById("input");
+      const el = {
+        chars: document.getElementById("chars"),
+        lines: document.getElementById("lines"),
+        words: document.getElementById("words"),
+        charBar: document.getElementById("charBar"),
+        lineBar: document.getElementById("lineBar"),
+        status: document.getElementById("status"),
+      };
+
+      function colourFor(ratio) {
+        if (ratio > 1) return "var(--over)";
+        if (ratio > 0.9) return "var(--warn)";
+        return "var(--ok)";
+      }
+
+      function update() {
+        const text = input.value;
+        const chars = text.length;
+        const lines = text === "" ? 0 : text.split("\n").length;
+        const words = text.trim() === "" ? 0 : text.trim().split(/\s+/).length;
+
+        el.chars.textContent = chars.toLocaleString();
+        el.lines.textContent = lines;
+        el.words.textContent = words.toLocaleString();
+
+        const charRatio = chars / MAX_CHARS;
+        const lineRatio = lines / MAX_LINES;
+        el.charBar.style.width = Math.min(charRatio * 100, 100) + "%";
+        el.charBar.style.background = colourFor(charRatio);
+        el.lineBar.style.width = Math.min(lineRatio * 100, 100) + "%";
+        el.lineBar.style.background = colourFor(lineRatio);
+
+        const problems = [];
+        if (chars > MAX_CHARS) problems.push((chars - MAX_CHARS) + " characters over the limit");
+        if (lines > MAX_LINES) problems.push((lines - MAX_LINES) + " lines over the limit");
+
+        if (problems.length) {
+          el.status.style.color = "var(--over)";
+          el.status.textContent = "Too long: " + problems.join(" and ") + ".";
+        } else if (charRatio > 0.9 || lineRatio > 0.9) {
+          el.status.style.color = "var(--warn)";
+          el.status.textContent = "Close to the limit. " + (MAX_CHARS - chars) + " characters and " + (MAX_LINES - lines) + " lines left.";
+        } else if (chars > 0) {
+          el.status.style.color = "var(--ok)";
+          el.status.textContent = "Within limits. " + (MAX_CHARS - chars).toLocaleString() + " characters left.";
+        } else {
+          el.status.textContent = "";
+        }
+      }
+
+      input.addEventListener("input", update);
+      update();
+    })();
+  </script>
+</body>
+</html>
