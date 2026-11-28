@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Percentage and Discount Calculator</title>
+  <style>
+    :root { --bg:#f7f7f5; --card:#fff; --text:#1d1d1b; --muted:#6b6b66; --accent:#2f6fed; --border:#d9d9d4; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; }
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+    .container { max-width:720px; margin:0 auto; padding:2rem 1rem; }
+    h1 { font-size:1.6rem; margin:0 0 .25rem; }
+    h2 { font-size:1.1rem; margin:1.5rem 0 .5rem; }
+    .intro, .note { color:var(--muted); margin:0 0 1rem; }
+    .calc { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; margin-bottom:1rem; }
+    .line { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; margin:.4rem 0; }
+    input { width:110px; padding:.5rem .6rem; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:8px; }
+    input.wide { width:140px; }
+    input:focus { outline:2px solid var(--accent); outline-offset:1px; }
+    .result { font-weight:600; margin-top:.5rem; min-height:1.4em; color:var(--accent); }
+    .muted { color:var(--muted); font-size:.9rem; }
+    .donate { color:var(--muted); font-size:.95rem; margin-top:2rem; }
+    .donate a { color:var(--accent); }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Percentage and Discount Calculator</h1>
+    <p class="intro">Work out percentages, discounts, tips, and percentage changes. Type any two or three numbers and the result updates as you go.</p>
+
+    <h2>What is X% of Y?</h2>
+    <div class="calc">
+      <div class="line"><input id="p1a" type="number" value="20"> % of <input id="p1b" type="number" value="150"></div>
+      <p id="r1" class="result"></p>
+    </div>
+
+    <h2>X is what percent of Y?</h2>
+    <div class="calc">
+      <div class="line"><input id="p2a" type="number" value="30"> is what percent of <input id="p2b" type="number" value="120"></div>
+      <p id="r2" class="result"></p>
+    </div>
+
+    <h2>Percentage change from A to B</h2>
+    <div class="calc">
+      <div class="line">From <input id="p3a" type="number" value="80"> to <input id="p3b" type="number" value="100"></div>
+      <p id="r3" class="result"></p>
+    </div>
+
+    <h2>Discount: price minus a percentage off</h2>
+    <div class="calc">
+      <div class="line">Price <input id="p4a" type="number" value="60"> with <input id="p4b" type="number" value="25"> % off</div>
+      <p id="r4" class="result"></p>
+    </div>
+
+    <h2>Reverse discount: find the original price</h2>
+    <div class="calc">
+      <div class="line">Sale price <input id="p5a" type="number" value="45"> after <input id="p5b" type="number" value="25"> % off</div>
+      <p id="r5" class="result"></p>
+    </div>
+
+    <h2>Tip and bill split</h2>
+    <div class="calc">
+      <div class="line">Bill <input id="p6a" type="number" value="48"> tip <input id="p6b" type="number" value="12.5"> % split between <input id="p6c" type="number" value="3"> people</div>
+      <p id="r6" class="result"></p>
+    </div>
+
+    <p class="note">Results are rounded to two decimal places. For tax, VAT, or pay calculations, check the official rate that applies to you.</p>
+    <p class="donate">
+      Found this useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
+    </p>
+    <p class="donate"><a href="../">All tools</a></p>
+  </main>
+
+  <script>
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      const num = (id) => parseFloat($(id).value);
+      const ok = (n) => Number.isFinite(n);
+      const money = (n) => n.toFixed(2);
+      const round = (n) => Math.round(n * 100) / 100;
+
+      function show(id, text) {
+        $(id).textContent = text;
+      }
+
+      function update() {
+        const a1 = num("p1a"), b1 = num("p1b");
+        show("r1", ok(a1) && ok(b1) ? a1 + "% of " + b1 + " = " + round((a1 / 100) * b1) : "");
+
+        const a2 = num("p2a"), b2 = num("p2b");
+        show("r2", ok(a2) && ok(b2) && b2 !== 0 ? a2 + " is " + round((a2 / b2) * 100) + "% of " + b2 : "");
+
+        const a3 = num("p3a"), b3 = num("p3b");
+        if (ok(a3) && ok(b3) && a3 !== 0) {
+          const change = ((b3 - a3) / a3) * 100;
+          show("r3", (change >= 0 ? "Increase" : "Decrease") + " of " + round(Math.abs(change)) + "%");
+        } else {
+          show("r3", ok(a3) && ok(b3) ? "Cannot calculate a change from zero." : "");
+        }
+
+        const a4 = num("p4a"), b4 = num("p4b");
+        if (ok(a4) && ok(b4)) {
+          const saved = (b4 / 100) * a4;
+          show("r4", "Final price " + money(a4 - saved) + " (you save " + money(saved) + ")");
+        } else {
+          show("r4", "");
+        }
+
+        const a5 = num("p5a"), b5 = num("p5b");
+        if (ok(a5) && ok(b5) && b5 < 100) {
+          const original = a5 / (1 - b5 / 100);
+          show("r5", "Original price " + money(original) + " (you save " + money(original - a5) + ")");
+        } else {
+          show("r5", ok(a5) && ok(b5) ? "The discount must be less than 100%." : "");
+        }
+
+        const a6 = num("p6a"), b6 = num("p6b"), c6 = num("p6c");
+        if (ok(a6) && ok(b6) && ok(c6) && c6 > 0) {
+          const total = a6 * (1 + b6 / 100);
+          const tip = total - a6;
+          show("r6", "Total " + money(total) + " (tip " + money(tip) + "). Each person pays " + money(total / c6));
+        } else {
+          show("r6", "");
+        }
+      }
+
+      document.querySelectorAll("input").forEach((el) => el.addEventListener("input", update));
+      update();
+    })();
+  </script>
+</body>
+</html>
