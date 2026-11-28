@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Citation Generator (APA and MLA)</title>
   <style>
-    :root { --bg:#f7f7f5; --card:#fff; --text:#1d1d1b; --muted:#6b6b66; --accent:#2f6fed; --border:#d9d9d4; }
+    :root { --bg:#f7f7f5; --card:#fff; --text:#1d1d1b; --muted:#6b6b66; --accent:#2f6fed; --border:#d9d9d4; --ok:#2e8b57; --over:#c0392b; }
     @media (prefers-color-scheme: dark) {
-      :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; }
+      :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --ok:#4cc184; --over:#ff6b5b; }
     }
     * { box-sizing: border-box; }
     body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
@@ -21,6 +21,11 @@
     input:focus, select:focus, textarea:focus { outline:2px solid var(--accent); outline-offset:1px; }
     .row { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; }
     [hidden] { display:none !important; }
+    .lookup { display:flex; gap:.5rem; }
+    .lookup input { flex:1; }
+    .status { font-size:.9rem; min-height:1.3em; margin:.4rem 0 0; color:var(--muted); }
+    .status.ok { color:var(--ok); }
+    .status.err { color:var(--over); }
     .output { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:1rem; margin-top:.5rem; }
     .citation { white-space:pre-wrap; word-break:break-word; margin:0 0 .75rem; }
     button { font:inherit; padding:.5rem .9rem; border:1px solid var(--border); border-radius:8px; background:var(--card); color:var(--text); cursor:pointer; }
@@ -33,7 +38,14 @@
 <body>
   <main class="container">
     <h1>Citation Generator</h1>
-    <p class="intro">Create APA 7 and MLA 9 references for a book, website, or journal article. Check the output against your style guide, since institutions sometimes ask for small changes.</p>
+    <p class="intro">Create APA 7 and MLA 9 references for a book, website, or journal article. Paste a DOI or ISBN to fill in the details automatically, or type them yourself. Check the output against your style guide before submitting.</p>
+
+    <label for="lookup">Look up by DOI or ISBN (optional)</label>
+    <div class="lookup">
+      <input id="lookup" placeholder="10.1000/xyz123 or 978-0-14-044913-6">
+      <button type="button" id="lookupBtn">Fill in</button>
+    </div>
+    <p id="status" class="status"></p>
 
     <label for="type">Source type</label>
     <select id="type">
@@ -244,6 +256,105 @@
         $("mla").dataset.text = mla.text;
       }
 
+      // ---- Lookup by DOI (Crossref) or ISBN (Open Library) ----
+
+      function setStatus(msg, kind) {
+        const s = $("status");
+        s.textContent = msg;
+        s.className = "status" + (kind ? " " + kind : "");
+      }
+
+      // Convert a "First Middle Last" name into the "Last, First" form the form expects.
+      function fromFullName(name) {
+        const parts = name.trim().split(/\s+/);
+        if (parts.length < 2) return parts[0] || "";
+        const last = parts.pop();
+        return last + ", " + parts.join(" ");
+      }
+
+      function fillFields(data) {
+        if (data.type) $("type").value = data.type;
+        if (data.authors) $("authors").value = data.authors.join("\n");
+        if (data.title) $("title").value = data.title;
+        if (data.year) $("year").value = data.year;
+        if (data.publisher) $("publisher").value = data.publisher;
+        if (data.site) $("site").value = data.site;
+        if (data.journal) $("journal").value = data.journal;
+        if (data.volume) $("volume").value = data.volume;
+        if (data.issue) $("issue").value = data.issue;
+        if (data.pages) $("pages").value = data.pages;
+        if (data.doi) $("doi").value = data.doi;
+        if (data.url) $("url").value = data.url;
+        update();
+      }
+
+      async function lookupDOI(doi) {
+        const res = await fetch("https://api.crossref.org/works/" + encodeURIComponent(doi));
+        if (!res.ok) throw new Error("No record found for that DOI.");
+        const m = (await res.json()).message;
+
+        const isBook = /book/.test(m.type || "");
+        const issued = (m.issued && m.issued["date-parts"] && m.issued["date-parts"][0]) || [];
+        return {
+          type: isBook ? "book" : "article",
+          authors: (m.author || []).map((a) => (a.family ? a.family + (a.given ? ", " + a.given : "") : a.name || "")),
+          title: (m.title && m.title[0]) || "",
+          year: issued[0] ? String(issued[0]) : "",
+          publisher: m.publisher || "",
+          journal: (m["container-title"] && m["container-title"][0]) || "",
+          volume: m.volume || "",
+          issue: m.issue || "",
+          pages: m.page || "",
+          doi: m.DOI || doi,
+        };
+      }
+
+      async function lookupISBN(isbn) {
+        const key = "ISBN:" + isbn;
+        const res = await fetch("https://openlibrary.org/api/books?bibkeys=" + encodeURIComponent(key) + "&format=json&jscmd=data");
+        if (!res.ok) throw new Error("Could not reach the book database.");
+        const rec = (await res.json())[key];
+        if (!rec) throw new Error("No book found for that ISBN.");
+
+        const year = (rec.publish_date || "").match(/\d{4}/);
+        return {
+          type: "book",
+          authors: (rec.authors || []).map((a) => fromFullName(a.name)),
+          title: rec.title || "",
+          year: year ? year[0] : "",
+          publisher: (rec.publishers && rec.publishers[0] && rec.publishers[0].name) || "",
+        };
+      }
+
+      async function runLookup() {
+        const raw = val("lookup");
+        if (!raw) {
+          setStatus("Enter a DOI or ISBN first.", "err");
+          return;
+        }
+
+        const compact = raw.replace(/\s+/g, "").replace(/^https?:\/\/(dx\.)?doi\.org\//i, "");
+        const isbn = compact.replace(/-/g, "");
+        setStatus("Looking up...", "");
+
+        try {
+          if (/^10\.\d{4,9}\//.test(compact)) {
+            fillFields(await lookupDOI(compact));
+            setStatus("Filled in from DOI. Check the details before using them.", "ok");
+          } else if (/^(97[89])?\d{9}[\dXx]$/.test(isbn)) {
+            fillFields(await lookupISBN(isbn));
+            setStatus("Filled in from ISBN. Check the details before using them.", "ok");
+          } else {
+            setStatus("That doesn't look like a DOI (starts with 10.) or an ISBN (10 or 13 digits).", "err");
+          }
+        } catch (e) {
+          setStatus(e.message || "Lookup failed. Enter the details by hand.", "err");
+        }
+      }
+
+      $("lookupBtn").addEventListener("click", runLookup);
+      $("lookup").addEventListener("keydown", (e) => { if (e.key === "Enter") runLookup(); });
+
       document.querySelectorAll("button[data-copy]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           const text = $(btn.dataset.copy).dataset.text || "";
@@ -258,6 +369,7 @@
       });
 
       document.querySelectorAll("input, select, textarea").forEach((el) => {
+        if (el.id === "lookup") return;
         el.addEventListener("input", update);
         el.addEventListener("change", update);
       });
