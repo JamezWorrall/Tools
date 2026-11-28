@@ -4,10 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Time Zone Converter and Meeting Planner</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
-    :root { --bg:#f7f7f5; --card:#fff; --text:#1d1d1b; --muted:#6b6b66; --accent:#2f6fed; --border:#d9d9d4; --ok:#9fd8b4; --ok-text:#14532d; }
+    :root { --bg:#f7f7f5; --card:#fff; --text:#1d1d1b; --muted:#6b6b66; --accent:#2f6fed; --border:#d9d9d4; --ok:#9fd8b4; }
     @media (prefers-color-scheme: dark) {
-      :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --ok:#2f5d43; --ok-text:#d9f5e3; }
+      :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --ok:#2f5d43; }
     }
     * { box-sizing: border-box; }
     body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
@@ -24,6 +25,13 @@
     .zone:last-child { border-bottom:none; }
     .zone strong { font-size:1.1rem; }
     .zone button { font:inherit; font-size:.85rem; padding:.2rem .6rem; border:1px solid var(--border); border-radius:6px; background:var(--card); color:var(--muted); cursor:pointer; }
+    #map { height:340px; border-radius:10px; border:1px solid var(--border); margin-top:.5rem; }
+    .pin-controls { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; margin-top:.5rem; }
+    .pin-controls button { font:inherit; padding:.4rem .8rem; border:1px solid var(--border); border-radius:8px; background:var(--card); color:var(--text); cursor:pointer; }
+    .pin-controls button.active { border-color:var(--accent); color:var(--accent); font-weight:600; }
+    .pin-controls button:disabled { opacity:.5; cursor:default; }
+    .status { font-size:.9rem; color:var(--muted); margin:.5rem 0 0; min-height:1.3em; }
+    .error { color:#c0392b; }
     .grid { display:grid; grid-template-columns:repeat(24, 1fr); gap:2px; margin-top:.5rem; }
     .cell { height:18px; border-radius:3px; background:var(--border); }
     .cell.ok { background:var(--ok); }
@@ -38,7 +46,16 @@
 <body>
   <main class="container">
     <h1>Time Zone Converter and Meeting Planner</h1>
-    <p class="intro">Pick a date, time, and the places you need to meet. See the local time everywhere and the hours that work for everyone. Your choices stay in your browser.</p>
+    <p class="intro">Place two pins on the map to pick the places you need to meet. Or choose them from the lists. See the local time everywhere and the hours that work for everyone. Your choices stay in your browser.</p>
+
+    <h2>Map</h2>
+    <div class="pin-controls">
+      <button type="button" id="pickA" class="active">Pin A (home)</button>
+      <button type="button" id="pickB">Pin B</button>
+      <button type="button" id="clearPins">Clear pins</button>
+    </div>
+    <p id="pinStatus" class="status">Click the map to place pin A.</p>
+    <div id="map"></div>
 
     <div class="row">
       <div>
@@ -68,15 +85,17 @@
       <p id="overlap" class="overlap"></p>
     </div>
 
-    <p class="note">Times use your browser's built-in time zone data, so daylight saving changes are handled automatically for the chosen date.</p>
+    <p class="note">Times use your browser's built-in time zone data, so daylight saving changes are handled automatically for the chosen date. Pin locations are matched to time zones in your browser.</p>
     <p class="donate">
       Found this useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
     </p>
   </main>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tz-lookup/tz.js"></script>
   <script>
     (function () {
-      // Common zones, with friendly names. Users can add any others the browser knows about.
+      // Common zones, with friendly names. Pins can add any zone the map finds.
       const ZONES = [
         ["Europe/London", "London (UK)"],
         ["Europe/Dublin", "Dublin"],
@@ -100,13 +119,17 @@
 
       const $ = (id) => document.getElementById(id);
       const selected = [];
+      const pins = { A: null, B: null };      // Leaflet markers
+      const pinZones = { A: null, B: null };  // IANA zone for each pin
+      let activePin = "A";
 
       function label(zone) {
         const found = ZONES.find((z) => z[0] === zone);
-        return found ? found[1] : zone;
+        if (found) return found[1];
+        return zone.split("/").pop().replace(/_/g, " ");
       }
 
-      // Local hour (0-23) and minute in a zone, for an absolute instant.
+      // Local hour (0-23), minute and day for an instant in a zone.
       function localParts(instant, zone) {
         const parts = new Intl.DateTimeFormat("en-GB", {
           timeZone: zone, hour: "2-digit", minute: "2-digit", hour12: false,
@@ -129,7 +152,6 @@
         const [y, m, d] = date.split("-").map(Number);
         const [hh, mm] = time.split(":").map(Number);
 
-        // Start from a UTC guess and correct by the home zone's offset at that moment.
         let guess = Date.UTC(y, m - 1, d, hh, mm);
         for (let i = 0; i < 2; i++) {
           const p = localParts(new Date(guess), home);
@@ -138,6 +160,17 @@
           guess += (want - shown) * 60000;
         }
         return new Date(guess);
+      }
+
+      // Make sure a zone exists as an option in the home dropdown.
+      function ensureZone(zone) {
+        const home = $("home");
+        if (![...home.options].some((o) => o.value === zone)) {
+          const opt = document.createElement("option");
+          opt.value = zone;
+          opt.textContent = label(zone);
+          home.appendChild(opt);
+        }
       }
 
       function renderZones(instant) {
@@ -204,10 +237,101 @@
         const add = $("add");
         home.innerHTML = ZONES.map((z) => '<option value="' + z[0] + '">' + z[1] + '</option>').join("");
         home.value = "Europe/London";
-
         add.innerHTML = '<option value="">Add a place...</option>' +
           ZONES.map((z) => '<option value="' + z[0] + '">' + z[1] + '</option>').join("");
       }
+
+      // ---- Map pins ----
+
+      function setPinStatus(msg, isError) {
+        const s = $("pinStatus");
+        s.textContent = msg;
+        s.className = "status" + (isError ? " error" : "");
+      }
+
+      function setActive(key) {
+        activePin = key;
+        $("pickA").classList.toggle("active", key === "A");
+        $("pickB").classList.toggle("active", key === "B");
+        setPinStatus(key === "A"
+          ? "Click the map to place pin A (your home zone)."
+          : "Click the map to place pin B (the place you're meeting).");
+      }
+
+      function pinMoved(key, latlng) {
+        if (typeof tzlookup !== "function") {
+          setPinStatus("The time zone library could not load. Use the lists below instead.", true);
+          return;
+        }
+        const zone = tzlookup(latlng.lat, latlng.lng);
+        const previous = pinZones[key];
+        pinZones[key] = zone;
+
+        if (key === "A") {
+          ensureZone(zone);
+          $("home").value = zone;
+          // The old home zone should not stay in the selected list.
+          const i = selected.indexOf(zone);
+          if (i >= 0) selected.splice(i, 1);
+        } else {
+          if (previous) {
+            const i = selected.indexOf(previous);
+            if (i >= 0) selected.splice(i, 1);
+          }
+          if (zone !== $("home").value && !selected.includes(zone)) selected.push(zone);
+        }
+
+        setPinStatus("Pin " + key + ": " + label(zone) + " (" + latlng.lat.toFixed(2) + ", " + latlng.lng.toFixed(2) + ")");
+        update();
+      }
+
+      function placePin(key, latlng) {
+        if (!pins[key]) {
+          const marker = L.marker(latlng, { draggable: true, title: "Pin " + key }).addTo(map);
+          marker.on("dragend", (e) => pinMoved(key, e.target.getLatLng()));
+          pins[key] = marker;
+        } else {
+          pins[key].setLatLng(latlng);
+        }
+        pinMoved(key, latlng);
+      }
+
+      let map = null;
+      function initMap() {
+        if (typeof L === "undefined") {
+          setPinStatus("The map could not load. Check your connection, or use the lists below.", true);
+          return;
+        }
+        map = L.map("map").setView([20, 0], 2);
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 18,
+          attribution: "&copy; OpenStreetMap contributors",
+        }).addTo(map);
+
+        map.on("click", (e) => {
+          placePin(activePin, e.latlng);
+          // After placing pin A, move on to pin B.
+          if (activePin === "A" && !pins.B) setActive("B");
+        });
+      }
+
+      $("pickA").addEventListener("click", () => setActive("A"));
+      $("pickB").addEventListener("click", () => setActive("B"));
+
+      $("clearPins").addEventListener("click", () => {
+        ["A", "B"].forEach((key) => {
+          if (pins[key] && map) map.removeLayer(pins[key]);
+          pins[key] = null;
+          pinZones[key] = null;
+        });
+        selected.length = 0;
+        ["America/New_York", "Asia/Singapore"].forEach((z) => selected.push(z));
+        setActive("A");
+        setPinStatus("Pins cleared. Click the map to place pin A.");
+        update();
+      });
+
+      // ---- Lists and inputs ----
 
       $("add").addEventListener("change", () => {
         const zone = $("add").value;
@@ -224,19 +348,20 @@
         update();
       });
 
-      ["date", "time", "home"].forEach((id) => $(id).addEventListener("input", update));
+      ["date", "time"].forEach((id) => $(id).addEventListener("input", update));
       $("home").addEventListener("change", () => {
-        // Keep the home zone out of the added list.
         const i = selected.indexOf($("home").value);
         if (i >= 0) selected.splice(i, 1);
         update();
       });
 
-      // Default the date to today and add a sensible starting list.
+      // Start with today's date, the default lists, and the map.
       const today = new Date();
       $("date").value = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
       fillSelects();
       ["America/New_York", "Asia/Singapore"].forEach((z) => selected.push(z));
+      setActive("A");
+      initMap();
       update();
     })();
   </script>
