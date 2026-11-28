@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Search the US Constitution</title>
+  <style>
+    :root { --bg:#f7f7f5; --card:#fff; --text:#1d1d1b; --muted:#6b6b66; --accent:#2f6fed; --border:#d9d9d4; --mark:#ffe58a; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --mark:#6b5a12; }
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.55; }
+    .container { max-width:760px; margin:0 auto; padding:2rem 1rem; }
+    h1 { font-size:1.6rem; margin:0 0 .25rem; }
+    .intro, .note, .count { color:var(--muted); margin:0 0 1rem; }
+    input[type=search] { width:100%; padding:.8rem 1rem; font:inherit; color:var(--text); background:var(--card); border:1px solid var(--border); border-radius:10px; }
+    input[type=search]:focus { outline:2px solid var(--accent); outline-offset:1px; }
+    .result { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:1rem; margin:.75rem 0; }
+    .result h2 { font-size:1.05rem; margin:0 0 .4rem; }
+    .group { font-size:.8rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+    .snippet { white-space:pre-wrap; margin:0; }
+    mark { background:var(--mark); color:inherit; border-radius:3px; padding:0 2px; }
+    .donate { color:var(--muted); font-size:.95rem; margin-top:2rem; }
+    .donate a { color:var(--accent); }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Search the US Constitution</h1>
+    <p class="intro">Search the Constitution and all 27 amendments. Partial words, typos, and close matches are found too. Use quotation marks for an exact phrase.</p>
+
+    <input type="search" id="q" placeholder="Try: freedom of speech, searh, &quot;due process&quot;" autocomplete="off" autofocus>
+    <p id="count" class="count"></p>
+    <div id="results"></div>
+
+    <p class="note">Text from the National Archives transcription. Spelling follows the original document.</p>
+    <p class="donate">
+      Found this useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
+    </p>
+  </main>
+
+  <script src="constitution.js"></script>
+  <script>
+    (function () {
+      const MAX_RESULTS = 30;
+      const input = document.getElementById("q");
+      const results = document.getElementById("results");
+      const count = document.getElementById("count");
+
+      // Edit distance between two strings (classic dynamic programming).
+      function editDistance(a, b) {
+        const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+        for (let i = 1; i <= a.length; i++) {
+          const cur = [i];
+          for (let j = 1; j <= b.length; j++) {
+            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+            cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+          }
+          prev.splice(0, prev.length, ...cur);
+        }
+        return prev[b.length];
+      }
+
+      // Score how well one document word matches one query term (0 = no match).
+      // 4 = exact, 3 = word starts with the term, 2 = close spelling (typo).
+      function scoreWord(word, term) {
+        if (word === term) return 4;
+        if (term.length >= 3 && word.startsWith(term)) return 3;
+        const allowed = term.length >= 8 ? 2 : term.length >= 4 ? 1 : 0;
+        if (allowed && Math.abs(word.length - term.length) <= allowed) {
+          if (editDistance(word, term) <= allowed) return 2;
+        }
+        return 0;
+      }
+
+      function tokenize(text) {
+        return text.toLowerCase().match(/[a-z0-9]+/g) || [];
+      }
+
+      function parseQuery(raw) {
+        const phrases = [];
+        const stripped = raw.replace(/"([^"]+)"/g, (_, p) => { phrases.push(p.toLowerCase().trim()); return " "; });
+        return { terms: tokenize(stripped), phrases: phrases.filter(Boolean) };
+      }
+
+      function searchSections(query) {
+        const { terms, phrases } = parseQuery(query);
+        if (!terms.length && !phrases.length) return [];
+
+        const hits = [];
+        for (const section of CONSTITUTION_SECTIONS) {
+          const lower = section.text.toLowerCase();
+          const words = tokenize(section.text);
+
+          // Every phrase must appear verbatim.
+          if (phrases.some((p) => !lower.includes(p))) continue;
+
+          let total = 0;
+          let allMatched = true;
+          for (const term of terms) {
+            let best = 0;
+            for (const w of words) {
+              const s = scoreWord(w, term);
+              if (s > best) best = s;
+              if (best === 4) break;
+            }
+            if (best === 0) allMatched = false;
+            total += best;
+          }
+
+          // Quoted phrases alone are enough; otherwise require at least one matched term.
+          if (!terms.length) {
+            total = 10 * phrases.length;
+          } else if (total === 0) {
+            continue;
+          } else if (allMatched) {
+            total += 5;
+          }
+          if (phrases.length) total += 10;
+
+          hits.push({ section, score: total, allMatched });
+        }
+        hits.sort((a, b) => b.score - a.score || a.section.title.localeCompare(b.section.title));
+        return hits;
+      }
+
+      // Wrap matching words in the snippet with <mark>.
+      function highlight(text, terms) {
+        const parts = text.split(/([A-Za-z0-9]+)/);
+        return parts.map((part) => {
+          if (!/^[A-Za-z0-9]+$/.test(part)) return escapeHtml(part);
+          const w = part.toLowerCase();
+          const hit = terms.some((t) => scoreWord(w, t) > 0);
+          return hit ? "<mark>" + escapeHtml(part) + "</mark>" : escapeHtml(part);
+        }).join("");
+      }
+
+      function escapeHtml(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      // Show a window of text around the first matching word.
+      function snippetFor(text, terms) {
+        const re = /[A-Za-z0-9]+/g;
+        let m, first = null;
+        while ((m = re.exec(text))) {
+          const w = m[0].toLowerCase();
+          if (terms.some((t) => scoreWord(w, t) > 0)) { first = m.index; break; }
+        }
+        if (first === null) return text.slice(0, 260) + (text.length > 260 ? "..." : "");
+        const start = Math.max(0, first - 120);
+        const end = Math.min(text.length, first + 200);
+        return (start > 0 ? "..." : "") + text.slice(start, end) + (end < text.length ? "..." : "");
+      }
+
+      function render() {
+        const query = input.value;
+        const { terms } = parseQuery(query);
+        if (!query.trim()) {
+          results.innerHTML = "";
+          count.textContent = "";
+          return;
+        }
+
+        const hits = searchSections(query);
+        count.textContent = hits.length
+          ? "Showing " + Math.min(hits.length, MAX_RESULTS) + " of " + hits.length + " matching sections"
+          : "No matches. Try a shorter word or check the spelling.";
+
+        results.innerHTML = hits.slice(0, MAX_RESULTS).map(({ section }) => {
+          const snip = highlight(snippetFor(section.text, terms), terms);
+          return '<div class="result">' +
+            '<div class="group">' + escapeHtml(section.group) + '</div>' +
+            '<h2>' + escapeHtml(section.title) + '</h2>' +
+            '<p class="snippet">' + snip + '</p>' +
+            '</div>';
+        }).join("");
+      }
+
+      input.addEventListener("input", render);
+    })();
+  </script>
+</body>
+</html>
