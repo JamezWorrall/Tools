@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Image Compressor and Resizer</title>
+  <style>
+    :root { --bg:#f7f7f5; --card:#fff; --text:#1d1d1b; --muted:#6b6b66; --accent:#2f6fed; --border:#d9d9d4; --ok:#2e8b57; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --ok:#4cc184; }
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+    .container { max-width:680px; margin:0 auto; padding:2rem 1rem; }
+    h1 { font-size:1.6rem; margin:0 0 .25rem; }
+    .intro, .note, .muted { color:var(--muted); margin:0 0 1rem; }
+    label { display:block; font-size:.9rem; color:var(--muted); margin:.75rem 0 .25rem; }
+    input, select { width:100%; padding:.6rem .75rem; font:inherit; color:var(--text); background:var(--card); border:1px solid var(--border); border-radius:8px; }
+    input[type=range] { padding:0; accent-color:var(--accent); }
+    input:focus, select:focus { outline:2px solid var(--accent); outline-offset:1px; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; }
+    .drop { margin-top:1rem; border:2px dashed var(--border); border-radius:12px; padding:2rem; text-align:center; background:var(--card); cursor:pointer; }
+    .drop.over { border-color:var(--accent); }
+    .panel { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:1rem; margin-top:1rem; }
+    .stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:.75rem; text-align:center; }
+    .stats span { display:block; font-size:1.3rem; font-weight:600; }
+    .stats label { margin:0; }
+    .saving { color:var(--ok); font-weight:600; min-height:1.4em; margin:.75rem 0 0; text-align:center; }
+    .actions { margin-top:1rem; text-align:center; }
+    button, .button { font:inherit; padding:.6rem 1.1rem; border:1px solid var(--accent); border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; text-decoration:none; display:inline-block; }
+    button:disabled { opacity:.5; cursor:default; }
+    .error { color:#c0392b; min-height:1.3em; text-align:center; }
+    .donate { color:var(--muted); font-size:.95rem; margin-top:2rem; }
+    .donate a { color:var(--accent); }
+    @media (max-width:560px) { .row, .stats { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Image Compressor and Resizer</h1>
+    <p class="intro">Shrink photos for websites, email, or forms. Images are processed in your browser and never uploaded.</p>
+
+    <label class="drop" id="drop" for="file">
+      <input type="file" id="file" accept="image/*" hidden>
+      <span id="dropText">Click or drop an image here (JPEG, PNG, or WebP)</span>
+    </label>
+    <p id="error" class="error"></p>
+
+    <div class="panel" id="settings" hidden>
+      <div class="row">
+        <div>
+          <label for="maxWidth">Maximum width (pixels)</label>
+          <input type="number" id="maxWidth" min="50" max="6000" value="1600">
+        </div>
+        <div>
+          <label for="format">Output format</label>
+          <select id="format">
+            <option value="image/jpeg">JPEG (smallest for photos)</option>
+            <option value="image/webp">WebP (smaller, modern browsers)</option>
+            <option value="image/png">PNG (keeps transparency)</option>
+          </select>
+        </div>
+      </div>
+      <label for="quality">Quality: <span id="qualityValue">80</span>%</label>
+      <input type="range" id="quality" min="10" max="100" value="80">
+    </div>
+
+    <div class="panel" id="stats" hidden>
+      <div class="stats">
+        <div><label>Original</label><span id="origSize">-</span></div>
+        <div><label>New</label><span id="newSize">-</span></div>
+        <div><label>Saved</label><span id="saved">-</span></div>
+      </div>
+      <p id="saving" class="saving"></p>
+      <div class="actions">
+        <button type="button" id="download" disabled>Download compressed image</button>
+      </div>
+    </div>
+
+    <p class="note">Works best on photos. PNG graphics and screenshots may not get much smaller, and some phone photos rotate differently in some browsers.</p>
+    <p class="donate">
+      Found this useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      let image = null;       // decoded image element
+      let originalFile = null;
+      let outputBlob = null;
+      let outputName = "compressed";
+
+      function formatBytes(n) {
+        if (n < 1024) return n + " B";
+        if (n < 1048576) return (n / 1024).toFixed(0) + " KB";
+        return (n / 1048576).toFixed(2) + " MB";
+      }
+
+      function extensionFor(type) {
+        return type === "image/jpeg" ? "jpg" : type === "image/webp" ? "webp" : "png";
+      }
+
+      function loadImage(file) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+          img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("That file could not be read as an image.")); };
+          img.src = url;
+        });
+      }
+
+      function toBlob(canvas, type, quality) {
+        return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+      }
+
+      async function compress() {
+        if (!image) return;
+        const maxWidth = Math.max(50, parseInt($("maxWidth").value, 10) || 1600);
+        const type = $("format").value;
+        const quality = parseInt($("quality").value, 10) / 100;
+
+        const scale = Math.min(1, maxWidth / image.naturalWidth);
+        const w = Math.round(image.naturalWidth * scale);
+        const h = Math.round(image.naturalHeight * scale);
+
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        // White background for JPEG, which has no transparency.
+        if (type === "image/jpeg") {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+        }
+        ctx.drawImage(image, 0, 0, w, h);
+
+        outputBlob = await toBlob(canvas, type, quality);
+        if (!outputBlob) {
+          $("error").textContent = "This browser could not create that format. Try JPEG.";
+          return;
+        }
+        $("error").textContent = "";
+
+        const base = originalFile.name.replace(/\.[^.]+$/, "") || "image";
+        outputName = base + "-compressed." + extensionFor(type);
+
+        $("newSize").textContent = formatBytes(outputBlob.size);
+        const saved = 1 - outputBlob.size / originalFile.size;
+        $("saved").textContent = (saved >= 0 ? Math.round(saved * 100) : 0) + "%";
+        $("saving").textContent = outputBlob.size > originalFile.size
+          ? "This version is larger than the original. Try a lower quality or a smaller width."
+          : "";
+        $("download").disabled = false;
+      }
+
+      let timer = null;
+      function scheduleCompress() {
+        clearTimeout(timer);
+        timer = setTimeout(compress, 150);
+      }
+
+      async function handleFile(file) {
+        $("error").textContent = "";
+        if (!file || !file.type.startsWith("image/")) {
+          $("error").textContent = "Please choose an image file.";
+          return;
+        }
+        try {
+          image = await loadImage(file);
+        } catch (e) {
+          $("error").textContent = e.message;
+          return;
+        }
+        originalFile = file;
+        $("dropText").textContent = file.name + " (" + image.naturalWidth + " x " + image.naturalHeight + ")";
+        $("origSize").textContent = formatBytes(file.size);
+        $("settings").hidden = false;
+        $("stats").hidden = false;
+        $("maxWidth").value = Math.min(1600, image.naturalWidth);
+        compress();
+      }
+
+      const drop = $("drop");
+      $("file").addEventListener("change", (e) => handleFile(e.target.files[0]));
+      drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+      drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+      drop.addEventListener("drop", (e) => {
+        e.preventDefault();
+        drop.classList.remove("over");
+        handleFile(e.dataTransfer.files[0]);
+      });
+
+      $("quality").addEventListener("input", () => {
+        $("qualityValue").textContent = $("quality").value;
+        scheduleCompress();
+      });
+      ["maxWidth", "format"].forEach((id) => $(id).addEventListener("input", scheduleCompress));
+      $("format").addEventListener("change", scheduleCompress);
+
+      $("download").addEventListener("click", () => {
+        if (!outputBlob) return;
+        const url = URL.createObjectURL(outputBlob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = outputName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+    })();
+  </script>
+</body>
+</html>
