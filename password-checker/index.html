@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Password Strength Checker</title>
+  <style>
+    :root { --bg:#f7f7f5; --card:#fff; --text:#1d1d1b; --muted:#6b6b66; --accent:#2f6fed; --border:#d9d9d4; --weak:#c0392b; --fair:#c77700; --good:#2e8b57; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --weak:#ff6b5b; --fair:#e6a23c; --good:#4cc184; }
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+    .container { max-width:680px; margin:0 auto; padding:2rem 1rem; }
+    h1 { font-size:1.6rem; margin:0 0 .25rem; }
+    .intro, .note, .muted { color:var(--muted); margin:0 0 1rem; }
+    .field { position:relative; }
+    input[type=password], input[type=text] { width:100%; padding:.8rem 2.8rem .8rem 1rem; font:inherit; color:var(--text); background:var(--card); border:1px solid var(--border); border-radius:10px; }
+    input:focus { outline:2px solid var(--accent); outline-offset:1px; }
+    .toggle { position:absolute; right:.5rem; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--muted); font:inherit; cursor:pointer; padding:.3rem; }
+    .meter { height:10px; background:var(--border); border-radius:6px; overflow:hidden; margin-top:1rem; }
+    .meter div { height:100%; width:0; transition:width .2s, background .2s; }
+    .verdict { font-weight:600; margin:.5rem 0 0; min-height:1.4em; }
+    .panel { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:1rem; margin-top:1rem; }
+    .panel h2 { font-size:1rem; margin:0 0 .5rem; }
+    .stats { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; }
+    .stats span { display:block; font-size:1.1rem; font-weight:600; }
+    .stats label { color:var(--muted); font-size:.85rem; }
+    ul { margin:0; padding-left:1.2rem; }
+    li { margin:.25rem 0; }
+    .donate { color:var(--muted); font-size:.95rem; margin-top:2rem; }
+    .donate a { color:var(--accent); }
+    @media (max-width:520px) { .stats { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Password Strength Checker</h1>
+    <p class="intro">Check how strong a password is. It runs entirely in your browser, and the password is never sent or stored. Still, don't type a password you use anywhere else into a page you don't trust.</p>
+
+    <div class="field">
+      <input type="password" id="pw" placeholder="Type a password" autocomplete="off" spellcheck="false">
+      <button type="button" class="toggle" id="toggle">Show</button>
+    </div>
+    <div class="meter"><div id="bar"></div></div>
+    <p id="verdict" class="verdict"></p>
+
+    <div class="panel">
+      <div class="stats">
+        <div><label>Length</label><span id="len">0</span></div>
+        <div><label>Estimated guesses (log10)</label><span id="guesses">-</span></div>
+        <div><label>Time to crack, fast offline attack</label><span id="crack">-</span></div>
+        <div><label>Character types used</label><span id="types">-</span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Tips</h2>
+      <ul id="tips"></ul>
+    </div>
+
+    <p class="note">The time estimate assumes an attacker who has already stolen a password file and can test billions of guesses a second. Real-world risk depends on the site. Use a password manager and turn on two-factor authentication.</p>
+    <p class="donate">
+      Found this useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
+    </p>
+    <p class="donate"><a href="../">All tools</a></p>
+  </main>
+
+  <script>
+    (function () {
+      const $ = (id) => document.getElementById(id);
+
+      // A short list of very common passwords and words. Anything here is treated as weak.
+      const COMMON = new Set([
+        "password", "123456", "123456789", "12345678", "12345", "qwerty", "abc123", "111111",
+        "password1", "iloveyou", "admin", "welcome", "letmein", "monkey", "dragon", "football",
+        "login", "princess", "master", "sunshine", "passw0rd", "shadow", "trustno1", "football1",
+        "qwerty123", "1q2w3e4r", "zaq12wsx", "starwars", "baseball", "superman", "freedom", "whatever",
+        "qazwsx", "michael", "ninja", "mustang", "batman", "hello", "charlie", "donald",
+      ]);
+
+      function charsetSize(pw) {
+        let size = 0;
+        if (/[a-z]/.test(pw)) size += 26;
+        if (/[A-Z]/.test(pw)) size += 26;
+        if (/[0-9]/.test(pw)) size += 10;
+        if (/[^a-zA-Z0-9]/.test(pw)) size += 33;
+        return size;
+      }
+
+      function typesUsed(pw) {
+        let n = 0;
+        if (/[a-z]/.test(pw)) n++;
+        if (/[A-Z]/.test(pw)) n++;
+        if (/[0-9]/.test(pw)) n++;
+        if (/[^a-zA-Z0-9]/.test(pw)) n++;
+        return n;
+      }
+
+      // Patterns that make a password easier to guess than its length suggests.
+      function patternPenalty(pw) {
+        const lower = pw.toLowerCase();
+        let penalty = 0;
+        if (COMMON.has(lower)) penalty += 100;
+        if (/(.)\1{2,}/.test(pw)) penalty += 8;            // aaa
+        if (/(012|123|234|345|456|567|678|789|890|abc|bcd|cde|def|xyz|qwe|asd|zxc)/i.test(pw)) penalty += 8;
+        if (/^[A-Za-z]+[0-9]{1,4}$/.test(pw)) penalty += 8; // word then digits, like "Summer2024"
+        if (/^[A-Z][a-z]+$/.test(pw)) penalty += 4;        // single capitalised word
+        return penalty;
+      }
+
+      // Rough strength in bits, then turned into guesses and a crack-time estimate.
+      function analyse(pw) {
+        if (!pw) return null;
+        const size = charsetSize(pw) || 1;
+        const bits = pw.length * Math.log2(size);
+        const penalty = patternPenalty(pw);
+        const effectiveBits = Math.max(0, bits - penalty * 1.5);
+        const guesses = Math.pow(2, effectiveBits);
+        const perSecond = 1e10;  // fast offline attack on a hashed file
+        const seconds = guesses / perSecond / 2;
+        return { bits: effectiveBits, log10: Math.log10(Math.max(guesses, 1)), seconds, penalty };
+      }
+
+      function humanTime(s) {
+        if (s < 1) return "instant";
+        const units = [
+          ["year", 31536000], ["day", 86400], ["hour", 3600], ["minute", 60], ["second", 1],
+        ];
+        if (s > 31536000 * 1000) return "more than 1,000 years";
+        for (const [name, size] of units) {
+          if (s >= size) {
+            const n = Math.floor(s / size);
+            return n + " " + name + (n === 1 ? "" : "s");
+          }
+        }
+        return "instant";
+      }
+
+      function verdictFor(a, pw) {
+        if (COMMON.has(pw.toLowerCase())) return { text: "Very weak: this is a very common password", color: "var(--weak)", pct: 5 };
+        if (a.bits < 40) return { text: "Weak", color: "var(--weak)", pct: 20 };
+        if (a.bits < 60) return { text: "Fair", color: "var(--fair)", pct: 50 };
+        if (a.bits < 80) return { text: "Good", color: "var(--good)", pct: 75 };
+        return { text: "Strong", color: "var(--good)", pct: 100 };
+      }
+
+      function tipsFor(pw, a) {
+        const tips = [];
+        if (pw.length < 12) tips.push("Use at least 12 characters. Length matters more than any other factor.");
+        if (typesUsed(pw) < 3) tips.push("Mix upper and lower case letters, numbers, and symbols, or better still use longer words instead.");
+        if (COMMON.has(pw.toLowerCase())) tips.push("This password appears on lists of commonly used passwords. Choose something unique.");
+        if (/(.)\1{2,}/.test(pw)) tips.push("Avoid repeated characters such as 'aaa'.");
+        if (/(012|123|234|345|456|567|678|789|890|abc|bcd|cde|def|xyz|qwe|asd|zxc)/i.test(pw)) tips.push("Avoid keyboard or alphabet sequences.");
+        if (/^[A-Za-z]+[0-9]{1,4}$/.test(pw)) tips.push("A word followed by numbers is easy to guess. Try a passphrase of three or four unrelated words.");
+        if (!tips.length && a.bits >= 60) tips.push("Good. Use a different password for every account, stored in a password manager.");
+        return tips;
+      }
+
+      function update() {
+        const pw = $("pw").value;
+        $("len").textContent = pw.length;
+        const a = analyse(pw);
+
+        if (!a) {
+          $("bar").style.width = "0";
+          $("verdict").textContent = "";
+          $("guesses").textContent = "-";
+          $("crack").textContent = "-";
+          $("types").textContent = "-";
+          $("tips").innerHTML = "<li>Type a password to see its strength.</li>";
+          return;
+        }
+
+        const v = verdictFor(a, pw);
+        $("bar").style.width = v.pct + "%";
+        $("bar").style.background = v.color;
+        $("verdict").textContent = v.text;
+        $("verdict").style.color = v.color;
+        $("guesses").textContent = "10^" + a.log10.toFixed(1);
+        $("crack").textContent = humanTime(a.seconds);
+        $("types").textContent = typesUsed(pw) + " of 4";
+        $("tips").innerHTML = tipsFor(pw, a).map((t) => "<li>" + t.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</li>").join("") ||
+          "<li>No specific issues found.</li>";
+      }
+
+      $("pw").addEventListener("input", update);
+      $("toggle").addEventListener("click", () => {
+        const input = $("pw");
+        const showing = input.type === "text";
+        input.type = showing ? "password" : "text";
+        $("toggle").textContent = showing ? "Show" : "Hide";
+      });
+      update();
+    })();
+  </script>
+</body>
+</html>
