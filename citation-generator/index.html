@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Citation Generator (APA and MLA)</title>
+  <style>
+    :root { --bg:#f7f7f5; --card:#fff; --text:#1d1d1b; --muted:#6b6b66; --accent:#2f6fed; --border:#d9d9d4; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; }
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+    .container { max-width:720px; margin:0 auto; padding:2rem 1rem; }
+    h1 { font-size:1.6rem; margin:0 0 .25rem; }
+    h2 { font-size:1.1rem; margin:1.5rem 0 .5rem; }
+    .intro, .note { color:var(--muted); margin:0 0 1rem; }
+    label { display:block; font-size:.9rem; color:var(--muted); margin:.75rem 0 .25rem; }
+    input, select, textarea { width:100%; padding:.6rem .75rem; font:inherit; color:var(--text); background:var(--card); border:1px solid var(--border); border-radius:8px; }
+    textarea { min-height:90px; resize:vertical; }
+    input:focus, select:focus, textarea:focus { outline:2px solid var(--accent); outline-offset:1px; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; }
+    [hidden] { display:none !important; }
+    .output { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:1rem; margin-top:.5rem; }
+    .citation { white-space:pre-wrap; word-break:break-word; margin:0 0 .75rem; }
+    button { font:inherit; padding:.5rem .9rem; border:1px solid var(--border); border-radius:8px; background:var(--card); color:var(--text); cursor:pointer; }
+    button:hover { border-color:var(--accent); }
+    .donate { color:var(--muted); font-size:.95rem; margin-top:2rem; }
+    .donate a { color:var(--accent); }
+    @media (max-width:560px) { .row { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Citation Generator</h1>
+    <p class="intro">Create APA 7 and MLA 9 references for a book, website, or journal article. Check the output against your style guide, since institutions sometimes ask for small changes.</p>
+
+    <label for="type">Source type</label>
+    <select id="type">
+      <option value="book">Book</option>
+      <option value="website">Website</option>
+      <option value="article">Journal article</option>
+    </select>
+
+    <label for="authors">Authors (one per line, as "Last, First")</label>
+    <textarea id="authors" placeholder="Smith, Jane M.&#10;Jones, Kevin"></textarea>
+
+    <label for="title">Title</label>
+    <input id="title" placeholder="The title of the work">
+
+    <div class="row">
+      <div>
+        <label for="year">Year</label>
+        <input id="year" placeholder="2024">
+      </div>
+      <div data-for="book article" hidden>
+        <label for="publisher">Publisher</label>
+        <input id="publisher" placeholder="Publisher name">
+      </div>
+    </div>
+
+    <div class="row" data-for="website" hidden>
+      <div>
+        <label for="site">Site name</label>
+        <input id="site" placeholder="National Archives">
+      </div>
+    </div>
+
+    <div data-for="article" hidden>
+      <label for="journal">Journal name</label>
+      <input id="journal" placeholder="Journal of Example Studies">
+      <div class="row">
+        <div>
+          <label for="volume">Volume</label>
+          <input id="volume" placeholder="12">
+        </div>
+        <div>
+          <label for="issue">Issue</label>
+          <input id="issue" placeholder="3">
+        </div>
+      </div>
+      <label for="pages">Pages (for example 45-67)</label>
+      <input id="pages" placeholder="45-67">
+    </div>
+
+    <label for="url">URL (optional)</label>
+    <input id="url" placeholder="https://example.com/page">
+
+    <div data-for="article" hidden>
+      <label for="doi">DOI (optional, without https://doi.org/)</label>
+      <input id="doi" placeholder="10.1000/xyz123">
+    </div>
+
+    <h2>APA 7</h2>
+    <div class="output">
+      <p id="apa" class="citation"></p>
+      <button type="button" data-copy="apa">Copy</button>
+    </div>
+
+    <h2>MLA 9</h2>
+    <div class="output">
+      <p id="mla" class="citation"></p>
+      <button type="button" data-copy="mla">Copy</button>
+    </div>
+
+    <p class="note">Generated from the details you enter. Check capitalisation and italics against the latest style guide before submitting.</p>
+    <p class="donate">
+      Found this useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      const val = (id) => $(id).value.trim();
+
+      function esc(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      // A citation is a list of parts: plain strings, or {i: "text"} for italics.
+      function render(parts) {
+        const text = parts.map((p) => (typeof p === "string" ? p : p.i)).join("").replace(/\s+$/, "");
+        const html = parts.map((p) => (typeof p === "string" ? esc(p) : "<em>" + esc(p.i) + "</em>")).join("").replace(/\s+$/, "");
+        return { text, html };
+      }
+
+      // Add a full stop unless the text already ends with punctuation.
+      function endPunct(s) {
+        return /[.?!]$/.test(s) ? s : s + ".";
+      }
+
+      function parseAuthors(raw) {
+        return raw.split("\n").map((l) => l.trim()).filter(Boolean).map((line) => {
+          if (line.includes(",")) {
+            const [last, ...rest] = line.split(",");
+            return { last: last.trim(), first: rest.join(",").trim() };
+          }
+          const parts = line.split(/\s+/);
+          return { last: parts.pop(), first: parts.join(" ") };
+        });
+      }
+
+      function apaAuthors(list) {
+        const names = list.map((a) => {
+          const initials = a.first.split(/\s+/).filter(Boolean).map((n) => n[0].toUpperCase() + ".").join(" ");
+          return initials ? a.last + ", " + initials : a.last;
+        });
+        if (names.length <= 1) return names[0] || "";
+        if (names.length === 2) return names[0] + ", & " + names[1];
+        return names.slice(0, -1).join(", ") + ", & " + names[names.length - 1];
+      }
+
+      function mlaAuthors(list) {
+        if (!list.length) return "";
+        const first = list[0].first ? list[0].last + ", " + list[0].first : list[0].last;
+        if (list.length === 1) return first;
+        if (list.length === 2) return first + ", and " + (list[1].first ? list[1].first + " " : "") + list[1].last;
+        return first + ", et al.";
+      }
+
+      function buildAPA(type, authors, title, year, publisher, site, journal, volume, issue, pages, url, doi) {
+        const p = [];
+        if (authors) p.push(authors + " ");
+        p.push("(" + (year || "n.d.") + "). ");
+        if (type === "book") {
+          p.push({ i: endPunct(title) }, " " + (publisher ? endPunct(publisher) : ""));
+        } else if (type === "website") {
+          p.push({ i: endPunct(title) }, " " + (site ? endPunct(site) : ""), " " + (url || ""));
+        } else {
+          p.push(endPunct(title) + " ");
+          let source = journal;
+          if (volume) source += ", " + volume;
+          p.push({ i: source });
+          if (issue) p.push("(" + issue + ")");
+          if (pages) p.push(", " + pages);
+          p.push(". " + (doi ? "https://doi.org/" + doi : url));
+        }
+        return render(p);
+      }
+
+      function buildMLA(type, authors, title, year, publisher, site, journal, volume, issue, pages, url, doi) {
+        const p = [];
+        if (authors) p.push(authors + ". ");
+        if (type === "book") {
+          p.push({ i: endPunct(title) }, " " + [publisher, year].filter(Boolean).join(", ") + ".");
+        } else if (type === "website") {
+          p.push('"' + endPunct(title) + '" ');
+          const bits = [];
+          if (site) bits.push({ i: site });
+          if (year) bits.push(year);
+          if (url) bits.push(url);
+          bits.forEach((b, idx) => {
+            if (idx > 0) p.push(", ");
+            p.push(b);
+          });
+          p.push(".");
+        } else {
+          p.push('"' + endPunct(title) + '" ');
+          p.push({ i: journal });
+          if (volume) p.push(", vol. " + volume);
+          if (issue) p.push(", no. " + issue);
+          if (year) p.push(", " + year);
+          if (pages) p.push(", pp. " + pages);
+          p.push(". " + (doi ? "https://doi.org/" + doi : url));
+        }
+        return render(p);
+      }
+
+      function setVisibility(type) {
+        document.querySelectorAll("[data-for]").forEach((el) => {
+          el.hidden = !el.dataset.for.split(" ").includes(type);
+        });
+      }
+
+      function update() {
+        const type = $("type").value;
+        setVisibility(type);
+
+        const title = val("title");
+        if (!title) {
+          $("apa").textContent = "Add a title to generate a citation.";
+          $("mla").textContent = "Add a title to generate a citation.";
+          return;
+        }
+
+        const list = parseAuthors($("authors").value);
+        const year = val("year");
+        const publisher = val("publisher");
+        const site = val("site");
+        const journal = val("journal");
+        const volume = val("volume");
+        const issue = val("issue");
+        const pages = val("pages");
+        const url = val("url");
+        const doi = val("doi");
+
+        const apa = buildAPA(type, apaAuthors(list), title, year, publisher, site, journal, volume, issue, pages, url, doi);
+        const mla = buildMLA(type, mlaAuthors(list), title, year, publisher, site, journal, volume, issue, pages, url, doi);
+
+        $("apa").innerHTML = apa.html;
+        $("mla").innerHTML = mla.html;
+        $("apa").dataset.text = apa.text;
+        $("mla").dataset.text = mla.text;
+      }
+
+      document.querySelectorAll("button[data-copy]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const text = $(btn.dataset.copy).dataset.text || "";
+          try {
+            await navigator.clipboard.writeText(text);
+            btn.textContent = "Copied";
+          } catch (e) {
+            btn.textContent = "Copy failed";
+          }
+          setTimeout(() => (btn.textContent = "Copy"), 1500);
+        });
+      });
+
+      document.querySelectorAll("input, select, textarea").forEach((el) => {
+        el.addEventListener("input", update);
+        el.addEventListener("change", update);
+      });
+      update();
+    })();
+  </script>
+</body>
+</html>
