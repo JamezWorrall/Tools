@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Word Counter & Reading Time</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <main class="container">
+    <h1>Word Counter &amp; Reading Time</h1>
+    <p class="intro">Paste or type your text below to see word count, character count, and estimated reading time.</p>
+
+    <textarea id="input" placeholder="Start typing or paste your text here..."></textarea>
+
+    <div class="stats">
+      <div class="stat"><span id="words">0</span><label>Words</label></div>
+      <div class="stat"><span id="chars">0</span><label>Characters</label></div>
+      <div class="stat"><span id="charsNoSpaces">0</span><label>No spaces</label></div>
+      <div class="stat"><span id="sentences">0</span><label>Sentences</label></div>
+      <div class="stat"><span id="readTime">0 min</span><label>Reading time</label></div>
+    </div>
+
+    <label class="wpm-label">
+      Reading speed: <span id="wpmValue">200</span> words per minute
+      <input type="range" id="wpm" min="100" max="400" value="200" step="10">
+    </label>
+
+    <p class="donate">
+      Found this useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
+    </p>
+    <p class="donate"><a href="../">All tools</a></p>
+  </main>
+  <script src="../script.js"></script>
+</body>
+</html>
