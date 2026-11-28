@@ -21,6 +21,11 @@
     .group { font-size:.8rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
     .snippet { white-space:pre-wrap; margin:0; }
     mark { background:var(--mark); color:inherit; border-radius:3px; padding:0 2px; }
+    details { margin-top:2rem; }
+    summary { cursor:pointer; font-weight:600; padding:.5rem 0; }
+    .full-section { margin:1.25rem 0; }
+    .full-section h3 { font-size:1.05rem; margin:0 0 .4rem; }
+    .full-section p { white-space:pre-wrap; margin:0 0 .6rem; }
     .donate { color:var(--muted); font-size:.95rem; margin-top:2rem; }
     .donate a { color:var(--accent); }
   </style>
@@ -33,6 +38,11 @@
     <input type="search" id="q" placeholder="Try: freedom of speech, searh, &quot;due process&quot;" autocomplete="off" autofocus>
     <p id="count" class="count"></p>
     <div id="results"></div>
+
+    <details id="fullDetails">
+      <summary>Full text of the Constitution and amendments</summary>
+      <div id="full"></div>
+    </details>
 
     <p class="note">Text from the National Archives transcription. Spelling follows the original document.</p>
     <p class="donate">
@@ -47,6 +57,7 @@
       const input = document.getElementById("q");
       const results = document.getElementById("results");
       const count = document.getElementById("count");
+      const full = document.getElementById("full");
 
       // Edit distance between two strings (classic dynamic programming).
       function editDistance(a, b) {
@@ -178,7 +189,20 @@
         }).join("");
       }
 
+      // Full text, rendered once in document order, with each paragraph as its own block.
+      function renderFull() {
+        full.innerHTML = CONSTITUTION_SECTIONS.map((section) => {
+          const paragraphs = section.text.split(/\n\n+/).map((p) => '<p>' + escapeHtml(p) + '</p>').join("");
+          return '<div class="full-section">' +
+            '<div class="group">' + escapeHtml(section.group) + '</div>' +
+            '<h3>' + escapeHtml(section.title) + '</h3>' +
+            paragraphs +
+            '</div>';
+        }).join("");
+      }
+
       input.addEventListener("input", render);
+      renderFull();
     })();
   </script>
 </body>
