@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Search The Federalist Papers</title>
+  <style>
+    :root { --bg:#f7f7f5; --card:#fff; --text:#1d1d1b; --muted:#6b6b66; --accent:#2f6fed; --border:#d9d9d4; --mark:#ffe58a; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --mark:#6b5a12; }
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.55; }
+    .container { max-width:760px; margin:0 auto; padding:2rem 1rem; }
+    .back { font-size:.9rem; }
+    .back a, .donate a { color:var(--accent); }
+    h1 { font-size:1.6rem; margin:0 0 .25rem; }
+    .intro, .note, .count, .byline { color:var(--muted); margin:0 0 1rem; }
+    input[type=search] { width:100%; padding:.8rem 1rem; font:inherit; color:var(--text); background:var(--card); border:1px solid var(--border); border-radius:10px; }
+    input[type=search]:focus { outline:2px solid var(--accent); outline-offset:1px; }
+    .result { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:1rem; margin:.75rem 0; }
+    .result h2 { font-size:1.05rem; margin:0 0 .2rem; }
+    .group { font-size:.8rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+    .snippet { white-space:pre-wrap; margin:.4rem 0 .6rem; }
+    .open-essay { font:inherit; font-size:.9rem; color:var(--accent); background:none; border:1px solid var(--border); border-radius:8px; padding:.3rem .7rem; cursor:pointer; }
+    mark { background:var(--mark); color:inherit; border-radius:3px; padding:0 2px; }
+    details { margin-top:2rem; }
+    summary { cursor:pointer; font-weight:600; padding:.5rem 0; }
+    .essay { margin:1.5rem 0; }
+    .essay h3 { font-size:1.05rem; margin:0 0 .15rem; }
+    .essay p { margin:0 0 .75rem; }
+    .donate { color:var(--muted); font-size:.95rem; margin-top:2rem; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <p class="back"><a href="../library/">&larr; Back to Library</a></p>
+    <h1>Search The Federalist Papers</h1>
+    <p class="intro">Eighty-five essays by Alexander Hamilton, James Madison, and John Jay, written in 1787 and 1788 to argue for ratifying the Constitution. Search by number, title, author, or any word. Partial words and typos are found too. Use quotation marks for an exact phrase.</p>
+
+    <input type="search" id="q" placeholder="Try: &quot;federal government&quot;, factions, No. 51, Hamilton" autocomplete="off" disabled>
+    <p id="count" class="count">Loading the text...</p>
+    <div id="results"></div>
+
+    <details id="fullDetails">
+      <summary>Full text of all essays</summary>
+      <div id="full"></div>
+    </details>
+
+    <p class="note">Text from Project Gutenberg ebook #18, loaded from a public GitHub copy pinned to commit 8da0da1. Essay No. 70 appears once (the first of two versions in the source). The authorship of Nos. 49 to 58 and 62 to 63 is disputed, so those are listed as "Hamilton or Madison".</p>
+    <p class="donate">
+      Found this useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
+    </p>
+  </main>
+
+  <script>
+    const SOURCE = "https://raw.githubusercontent.com/jonluca/Federalist-Papers-NLP/8da0da16cbff768802b30cf017ea21b081b32c6e/The-Federalist-Papers.txt";
+    let ESSAYS = [];
+    let fullBuilt = false;
+
+    function parseEssays(raw) {
+      const text = raw.replace(/^﻿/, "").replace(/\r\n?/g, "\n");
+      const lines = text.split("\n");
+      let end = lines.findIndex((l) => l.startsWith("*** END OF THIS PROJECT"));
+      if (end < 0) end = lines.length;
+
+      const headRe = /^\s*FEDERALIST\.? ?No\.? ?(\d+)\s*$/;
+      const starts = [];
+      for (let i = 0; i < end; i++) {
+        const m = headRe.exec(lines[i]);
+        if (m) starts.push({ i: i, no: Number(m[1]) });
+      }
+
+      // Keep only the first version of No. 70 (the source includes two).
+      const kept = [];
+      let seen70 = false;
+      for (const s of starts) {
+        if (s.no === 70) { if (seen70) continue; seen70 = true; }
+        kept.push(s);
+      }
+
+      return kept.map((s, k) => {
+        const j = k + 1 < kept.length ? kept[k + 1].i : end;
+        const block = lines.slice(s.i + 1, j).map((l) => l.trim());
+        const nonempty = block.filter(Boolean);
+        const title = nonempty[0] || "";
+
+        let author = "";
+        for (const l of nonempty.slice(0, 30)) {
+          if (/^[A-Z][A-Z ,]+$/.test(l) && l !== "PUBLIUS") { author = l; break; }
+        }
+        author = author.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+
+        const paras = [];
+        let cur = [];
+        for (const l of block) {
+          if (!l) { if (cur.length) { paras.push(cur.join(" ")); cur = []; } }
+          else cur.push(l);
+        }
+        if (cur.length) paras.push(cur.join(" "));
+
+        const label = "Federalist No. " + s.no + ": " + title;
+        return {
+          no: s.no,
+          title: title,
+          author: author,
+          label: label,
+          paras: paras,
+          search: (label + " " + author + " " + paras.join(" ")).toLowerCase()
+        };
+      });
+    }
+
+    (function () {
+      const MAX_RESULTS = 30;
+      const input = document.getElementById("q");
+      const results = document.getElementById("results");
+      const count = document.getElementById("count");
+      const details = document.getElementById("fullDetails");
+      const full = document.getElementById("full");
+
+      function editDistance(a, b) {
+        const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+        for (let i = 1; i <= a.length; i++) {
+          const cur = [i];
+          for (let j = 1; j <= b.length; j++) {
+            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+            cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+          }
+          prev.splice(0, prev.length, ...cur);
+        }
+        return prev[b.length];
+      }
+
+      // 4 = exact, 3 = word starts with the term, 2 = close spelling, 0 = no match.
+      function scoreWord(word, term) {
+        if (word === term) return 4;
+        if (term.length >= 3 && word.startsWith(term)) return 3;
+        const allowed = term.length >= 8 ? 2 : term.length >= 4 ? 1 : 0;
+        if (allowed && Math.abs(word.length - term.length) <= allowed) {
+          if (editDistance(word, term) <= allowed) return 2;
+        }
+        return 0;
+      }
+
+      function tokenize(text) {
+        return text.toLowerCase().match(/[a-z0-9]+/g) || [];
+      }
+
+      function parseQuery(raw) {
+        const phrases = [];
+        const stripped = raw.replace(/"([^"]+)"/g, (_, p) => { phrases.push(p.toLowerCase().trim()); return " "; });
+        return { terms: tokenize(stripped), phrases: phrases.filter(Boolean) };
+      }
+
+      function searchEssays(query) {
+        const { terms, phrases } = parseQuery(query);
+        if (!terms.length && !phrases.length) return [];
+
+        const hits = [];
+        for (const essay of ESSAYS) {
+          if (phrases.some((p) => !essay.search.includes(p))) continue;
+
+          let total = 0;
+          let allMatched = true;
+          const words = tokenize(essay.search);
+          for (const term of terms) {
+            let best = 0;
+            for (const w of words) {
+              const s = scoreWord(w, term);
+              if (s > best) best = s;
+              if (best === 4) break;
+            }
+            if (best === 0) allMatched = false;
+            total += best;
+          }
+
+          if (!terms.length) {
+            total = 10 * phrases.length;
+          } else if (total === 0) {
+            continue;
+          } else if (allMatched) {
+            total += 5;
+          }
+          if (phrases.length) total += 10;
+
+          hits.push({ essay: essay, score: total });
+        }
+        hits.sort((a, b) => b.score - a.score || a.essay.no - b.essay.no);
+        return hits;
+      }
+
+      function escapeHtml(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      function highlight(text, terms) {
+        return text.split(/([A-Za-z0-9]+)/).map((part) => {
+          if (!/^[A-Za-z0-9]+$/.test(part)) return escapeHtml(part);
+          const w = part.toLowerCase();
+          const hit = terms.some((t) => scoreWord(w, t) > 0);
+          return hit ? "<mark>" + escapeHtml(part) + "</mark>" : escapeHtml(part);
+        }).join("");
+      }
+
+      function snippetFor(text, terms) {
+        const re = /[A-Za-z0-9]+/g;
+        let m, first = null;
+        while ((m = re.exec(text))) {
+          if (terms.some((t) => scoreWord(m[0].toLowerCase(), t) > 0)) { first = m.index; break; }
+        }
+        if (first === null) return text.slice(0, 260) + (text.length > 260 ? "..." : "");
+        const start = Math.max(0, first - 120);
+        const end = Math.min(text.length, first + 200);
+        return (start > 0 ? "..." : "") + text.slice(start, end) + (end < text.length ? "..." : "");
+      }
+
+      function render() {
+        if (!ESSAYS.length) return;
+        const query = input.value;
+        if (!query.trim()) {
+          results.innerHTML = "";
+          count.textContent = "";
+          return;
+        }
+        const { terms } = parseQuery(query);
+        const hits = searchEssays(query);
+        count.textContent = hits.length
+          ? "Showing " + Math.min(hits.length, MAX_RESULTS) + " of " + hits.length + " matching essays"
+          : "No matches. Try a shorter word or check the spelling.";
+
+        results.innerHTML = hits.slice(0, MAX_RESULTS).map(({ essay }) => {
+          const body = essay.paras.join(" ");
+          const snip = highlight(snippetFor(body, terms), terms);
+          return '<div class="result">' +
+            '<div class="group">Federalist No. ' + essay.no + '</div>' +
+            '<h2>' + escapeHtml(essay.title) + '</h2>' +
+            (essay.author ? '<div class="byline">' + escapeHtml(essay.author) + '</div>' : '') +
+            '<p class="snippet">' + snip + '</p>' +
+            '<button type="button" class="open-essay" data-no="' + essay.no + '">Read full essay</button>' +
+            '</div>';
+        }).join("");
+      }
+
+      function renderFull() {
+        if (fullBuilt) return;
+        fullBuilt = true;
+        full.innerHTML = ESSAYS.map((essay) => {
+          const paras = essay.paras.map((p) => "<p>" + escapeHtml(p) + "</p>").join("");
+          return '<div class="essay" id="essay-' + essay.no + '">' +
+            '<div class="group">Federalist No. ' + essay.no + (essay.author ? " &middot; " + escapeHtml(essay.author) : "") + '</div>' +
+            '<h3>' + escapeHtml(essay.title) + '</h3>' +
+            paras +
+            '</div>';
+        }).join("");
+      }
+
+      results.addEventListener("click", (e) => {
+        const btn = e.target.closest(".open-essay");
+        if (!btn) return;
+        details.open = true;
+        renderFull();
+        const target = document.getElementById("essay-" + btn.dataset.no);
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+
+      details.addEventListener("toggle", () => { if (details.open) renderFull(); });
+
+      input.addEventListener("input", render);
+
+      fetch(SOURCE)
+        .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+        .then((text) => {
+          ESSAYS = parseEssays(text);
+          input.disabled = false;
+          count.textContent = "Ready. " + ESSAYS.length + " essays loaded.";
+          render();
+        })
+        .catch(() => {
+          count.textContent = "The text could not be loaded. Check your connection and refresh the page.";
+        });
+    })();
+  </script>
+</body>
+</html>
