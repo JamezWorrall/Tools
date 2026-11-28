@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Time Zone Converter and Meeting Planner</title>
+  <style>
+    :root { --bg:#f7f7f5; --card:#fff; --text:#1d1d1b; --muted:#6b6b66; --accent:#2f6fed; --border:#d9d9d4; --ok:#9fd8b4; --ok-text:#14532d; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --ok:#2f5d43; --ok-text:#d9f5e3; }
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+    .container { max-width:760px; margin:0 auto; padding:2rem 1rem; }
+    h1 { font-size:1.6rem; margin:0 0 .25rem; }
+    h2 { font-size:1.1rem; margin:1.5rem 0 .5rem; }
+    .intro, .note, .muted { color:var(--muted); margin:0 0 1rem; }
+    label { display:block; font-size:.9rem; color:var(--muted); margin:.75rem 0 .25rem; }
+    input, select { width:100%; padding:.6rem .75rem; font:inherit; color:var(--text); background:var(--card); border:1px solid var(--border); border-radius:8px; }
+    input:focus, select:focus { outline:2px solid var(--accent); outline-offset:1px; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; }
+    .panel { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:1rem; margin-top:.75rem; }
+    .zone { display:flex; justify-content:space-between; align-items:center; padding:.5rem 0; border-bottom:1px solid var(--border); gap:.5rem; }
+    .zone:last-child { border-bottom:none; }
+    .zone strong { font-size:1.1rem; }
+    .zone button { font:inherit; font-size:.85rem; padding:.2rem .6rem; border:1px solid var(--border); border-radius:6px; background:var(--card); color:var(--muted); cursor:pointer; }
+    .grid { display:grid; grid-template-columns:repeat(24, 1fr); gap:2px; margin-top:.5rem; }
+    .cell { height:18px; border-radius:3px; background:var(--border); }
+    .cell.ok { background:var(--ok); }
+    .hours { display:grid; grid-template-columns:repeat(24, 1fr); gap:2px; font-size:.65rem; color:var(--muted); text-align:center; margin-top:.25rem; }
+    .legend { font-size:.85rem; color:var(--muted); margin-top:.5rem; }
+    .overlap { font-weight:600; margin:.5rem 0 0; min-height:1.4em; }
+    .donate { color:var(--muted); font-size:.95rem; margin-top:2rem; }
+    .donate a { color:var(--accent); }
+    @media (max-width:560px) { .row { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Time Zone Converter and Meeting Planner</h1>
+    <p class="intro">Pick a date, time, and the places you need to meet. See the local time everywhere and the hours that work for everyone. Your choices stay in your browser.</p>
+
+    <div class="row">
+      <div>
+        <label for="date">Date</label>
+        <input type="date" id="date">
+      </div>
+      <div>
+        <label for="time">Time in your home zone</label>
+        <input type="time" id="time" value="09:00">
+      </div>
+    </div>
+
+    <label for="home">Your home zone</label>
+    <select id="home"></select>
+
+    <label for="add">Add a place</label>
+    <select id="add"></select>
+
+    <h2>Local times</h2>
+    <div id="zones" class="panel"></div>
+
+    <h2>Working hours overlap (09:00 to 17:00 for everyone)</h2>
+    <div class="panel">
+      <div class="grid" id="grid"></div>
+      <div class="hours" id="hours"></div>
+      <p class="legend">Green hours are inside working hours in every selected place. Hours are shown in your home zone.</p>
+      <p id="overlap" class="overlap"></p>
+    </div>
+
+    <p class="note">Times use your browser's built-in time zone data, so daylight saving changes are handled automatically for the chosen date.</p>
+    <p class="donate">
+      Found this useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      // Common zones, with friendly names. Users can add any others the browser knows about.
+      const ZONES = [
+        ["Europe/London", "London (UK)"],
+        ["Europe/Dublin", "Dublin"],
+        ["Europe/Paris", "Paris"],
+        ["Europe/Berlin", "Berlin"],
+        ["Europe/Athens", "Athens"],
+        ["Africa/Lagos", "Lagos"],
+        ["Africa/Johannesburg", "Johannesburg"],
+        ["Asia/Dubai", "Dubai"],
+        ["Asia/Kolkata", "India"],
+        ["Asia/Singapore", "Singapore"],
+        ["Asia/Tokyo", "Tokyo"],
+        ["Australia/Sydney", "Sydney"],
+        ["Pacific/Auckland", "Auckland"],
+        ["America/Los_Angeles", "Los Angeles"],
+        ["America/Denver", "Denver"],
+        ["America/Chicago", "Chicago"],
+        ["America/New_York", "New York"],
+        ["America/Sao_Paulo", "São Paulo"],
+      ];
+
+      const $ = (id) => document.getElementById(id);
+      const selected = [];
+
+      function label(zone) {
+        const found = ZONES.find((z) => z[0] === zone);
+        return found ? found[1] : zone;
+      }
+
+      // Local hour (0-23) and minute in a zone, for an absolute instant.
+      function localParts(instant, zone) {
+        const parts = new Intl.DateTimeFormat("en-GB", {
+          timeZone: zone, hour: "2-digit", minute: "2-digit", hour12: false,
+          day: "numeric", month: "short", weekday: "short",
+        }).formatToParts(instant);
+        const get = (type) => parts.find((p) => p.type === type).value;
+        return {
+          hour: parseInt(get("hour"), 10) % 24,
+          minute: get("minute"),
+          day: get("weekday") + " " + get("day") + " " + get("month"),
+        };
+      }
+
+      // The instant that is the chosen date and time in the home zone.
+      function instantFromHome() {
+        const date = $("date").value;
+        const time = $("time").value || "09:00";
+        if (!date) return null;
+        const home = $("home").value;
+        const [y, m, d] = date.split("-").map(Number);
+        const [hh, mm] = time.split(":").map(Number);
+
+        // Start from a UTC guess and correct by the home zone's offset at that moment.
+        let guess = Date.UTC(y, m - 1, d, hh, mm);
+        for (let i = 0; i < 2; i++) {
+          const p = localParts(new Date(guess), home);
+          const shown = p.hour * 60 + parseInt(p.minute, 10);
+          const want = hh * 60 + mm;
+          guess += (want - shown) * 60000;
+        }
+        return new Date(guess);
+      }
+
+      function renderZones(instant) {
+        const home = $("home").value;
+        const rows = [home, ...selected.filter((z) => z !== home)].map((zone) => {
+          const p = localParts(instant, zone);
+          const hh = String(p.hour).padStart(2, "0");
+          const removable = zone !== home;
+          return '<div class="zone"><div><strong>' + hh + ':' + p.minute + '</strong> ' + label(zone) +
+            '<div class="muted" style="margin:0">' + p.day + '</div></div>' +
+            (removable ? '<button type="button" data-remove="' + zone + '">Remove</button>' : '') + '</div>';
+        });
+        $("zones").innerHTML = rows.join("");
+      }
+
+      // For each hour of the home zone's day, check whether every selected place is in 09:00 to 17:00.
+      function renderOverlap(instant) {
+        const home = $("home").value;
+        const zones = [home, ...selected.filter((z) => z !== home)];
+        const grid = $("grid");
+        const hours = $("hours");
+        grid.innerHTML = "";
+        hours.innerHTML = "";
+
+        const okHours = [];
+        for (let h = 0; h < 24; h++) {
+          const hourInstant = new Date(instant.getTime() + (h - localParts(instant, home).hour) * 3600000);
+          const inAll = zones.every((z) => {
+            const local = localParts(hourInstant, z).hour;
+            return local >= 9 && local < 17;
+          });
+          okHours.push(inAll);
+          const cell = document.createElement("div");
+          cell.className = "cell" + (inAll ? " ok" : "");
+          cell.title = String(h).padStart(2, "0") + ":00 in home zone";
+          grid.appendChild(cell);
+
+          const tick = document.createElement("div");
+          tick.textContent = h % 3 === 0 ? String(h).padStart(2, "0") : "";
+          hours.appendChild(tick);
+        }
+
+        const count = okHours.filter(Boolean).length;
+        $("overlap").textContent = count
+          ? count + " hour" + (count === 1 ? "" : "s") + " when everyone is within working hours."
+          : "No overlap in working hours. Try a different time or fewer places.";
+      }
+
+      function update() {
+        const instant = instantFromHome();
+        if (!instant) {
+          $("zones").innerHTML = "<span class='muted'>Choose a date.</span>";
+          $("grid").innerHTML = "";
+          $("hours").innerHTML = "";
+          $("overlap").textContent = "";
+          return;
+        }
+        renderZones(instant);
+        renderOverlap(instant);
+      }
+
+      function fillSelects() {
+        const home = $("home");
+        const add = $("add");
+        home.innerHTML = ZONES.map((z) => '<option value="' + z[0] + '">' + z[1] + '</option>').join("");
+        home.value = "Europe/London";
+
+        add.innerHTML = '<option value="">Add a place...</option>' +
+          ZONES.map((z) => '<option value="' + z[0] + '">' + z[1] + '</option>').join("");
+      }
+
+      $("add").addEventListener("change", () => {
+        const zone = $("add").value;
+        if (zone && !selected.includes(zone) && zone !== $("home").value) selected.push(zone);
+        $("add").value = "";
+        update();
+      });
+
+      $("zones").addEventListener("click", (e) => {
+        const zone = e.target.dataset.remove;
+        if (!zone) return;
+        const i = selected.indexOf(zone);
+        if (i >= 0) selected.splice(i, 1);
+        update();
+      });
+
+      ["date", "time", "home"].forEach((id) => $(id).addEventListener("input", update));
+      $("home").addEventListener("change", () => {
+        // Keep the home zone out of the added list.
+        const i = selected.indexOf($("home").value);
+        if (i >= 0) selected.splice(i, 1);
+        update();
+      });
+
+      // Default the date to today and add a sensible starting list.
+      const today = new Date();
+      $("date").value = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
+      fillSelects();
+      ["America/New_York", "Asia/Singapore"].forEach((z) => selected.push(z));
+      update();
+    })();
+  </script>
+</body>
+</html>
