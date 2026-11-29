@@ -5,12 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Search the Westminster Confession of Faith</title>
   <style>
-    :root { --bg:#f7f7f5; --card:#fff; --text:#1d1d1b; --muted:#6b6b66; --accent:#2f6fed; --border:#d9d9d4; --mark:#ffe58a; }
-    @media (prefers-color-scheme: dark) {
-      :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --mark:#6b5a12; }
-    }
+    :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --mark:#6b5a12; }
     * { box-sizing: border-box; }
-    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.55; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:#000; color:var(--text); line-height:1.55; }
     .container { max-width:760px; margin:0 auto; padding:2rem 1rem; }
     .back { font-size:.9rem; }
     .back a, .donate a { color:var(--accent); }
@@ -389,7 +386,7 @@ III. As Christ would have us to be certainly persuaded that there shall be a day
         return prev[b.length];
       }
 
-      // 4 = exact, 3 = word starts with the term, 2 = close spelling, 0 = no match.
+      // 4 = exact, 3 = word starts with the term, 2 = close spelling (typo), 0 = no match.
       function scoreWord(word, term) {
         if (word === term) return 4;
         if (term.length >= 3 && word.startsWith(term)) return 3;
