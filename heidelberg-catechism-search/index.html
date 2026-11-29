@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Search the Heidelberg Catechism</title>
+  <style>
+    :root { --bg:#f7f7f5; --card:#fff; --text:#1d1d1b; --muted:#6b6b66; --accent:#2f6fed; --border:#d9d9d4; --mark:#ffe58a; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --mark:#6b5a12; }
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.55; }
+    .container { max-width:760px; margin:0 auto; padding:2rem 1rem; }
+    .back { font-size:.9rem; }
+    .back a, .donate a { color:var(--accent); }
+    h1 { font-size:1.6rem; margin:0 0 .25rem; }
+    .intro, .note, .count { color:var(--muted); margin:0 0 1rem; }
+    input[type=search] { width:100%; padding:.8rem 1rem; font:inherit; color:var(--text); background:var(--card); border:1px solid var(--border); border-radius:10px; }
+    input[type=search]:focus { outline:2px solid var(--accent); outline-offset:1px; }
+    .result { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:1rem; margin:.75rem 0; }
+    .result h2 { font-size:1rem; margin:0 0 .4rem; font-weight:600; }
+    .group { font-size:.8rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+    .snippet { white-space:pre-wrap; margin:0; }
+    mark { background:var(--mark); color:inherit; border-radius:3px; padding:0 2px; }
+    details { margin-top:2rem; }
+    summary { cursor:pointer; font-weight:600; padding:.5rem 0; }
+    .qa { margin:1.1rem 0; }
+    .qa h3 { font-size:1rem; margin:0 0 .25rem; font-weight:600; }
+    .qa p { margin:0 0 .5rem; }
+    .donate { color:var(--muted); font-size:.95rem; margin-top:2rem; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <p class="back"><a href="../library/">&larr; Back to Library</a></p>
+    <h1>Search the Heidelberg Catechism</h1>
+    <p class="intro">The Heidelberg Catechism of 1563: 129 questions and answers in three parts, grouped by the Lord’s Day on which each was read. Search by question number, Lord’s Day, or any word. Partial words and typos are found too. Use quotation marks for an exact phrase.</p>
+
+    <input type="search" id="q" placeholder="Try: &quot;only comfort&quot;, &quot;ten commandments&quot;, sacraments, prayer" autocomplete="off" autofocus>
+    <p id="count" class="count"></p>
+    <div id="results"></div>
+
+    <details>
+      <summary>Full text of the Catechism</summary>
+      <div id="full"></div>
+    </details>
+
+    <p class="note">Text from the 1879 English translation published by E. R. Good &amp; Bro. (public domain). Scripture proof-texts printed after each answer are omitted. Question 73 is printed twice in the source; the second occurrence is shown as 74 (infant baptism), so the numbering runs to 129 as in the standard text.</p>
+    <p class="donate">
+      Found this useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
+    </p>
+  </main>
+
+  <script>
+    // Heidelberg Catechism: [Lord's Day, Question number, question, answer]
+    const QA = [
+      [1, 1, "What is thy only comfort in life and death?", "That I with body and soul, both in life and death, am not my own, but belong unto my faithful Saviour Jesus Christ; who with his precious blood hath fully satisfied for all my sins, and delivered me from all the power of the devil; and so preserves me that, without the will of my heavenly Father, not a hair can fall from my head; yea, that all things must be subservient to my salvation; and therefore, by his Holy Spirit, he also assures me of eternal life, and makes me sincerely willing and ready henceforth to live unto him."],
+      [1, 2, "How many things are necessary for thee to know, that thou, enjoying this comfort, mayest live and die happy?", "Three: First, how great my sins and miseries are; Second, how I may be delivered from all my sins and miseries; Third, how I shall express my gratitude to God for such deliverance."],
+      [2, 3, "Whence knowest thou thy misery?", "Out of the law of God."],
+      [2, 4, "What doth the law of God require of us?", "Christ teaches us that briefly: “Thou shalt love the Lord thy God with all thy heart, with all thy soul, with all thy mind, and with all thy strength. This is the first and great commandment; and the second is like unto it: Thou shalt love thy neighbour as thyself. On these two commandments hang all the law and the prophets.”"],
+      [2, 5, "Canst thou keep all these things perfectly?", "In no wise; for I am prone by nature to hate God and my neighbor."],
+      [3, 6, "Did God then create man so wicked and perverse?", "By no means, but God created man good, and after his own image, in righteousness and true holiness that he might rightly know God his Creator, heartily love him and live with him in eternal happiness, to glorify and praise him."],
+      [3, 7, "Whence then proceeds this depravity of human nature?", "From the fall and disobedience of our first parents, Adam and Eve, in Paradise; hence our nature is become so corrupt, that we are all conceived and born in sin."],
+      [3, 8, "Are we then so corrupt that we are wholly incapable of doing any good, and inclined to all wickedness?", "Indeed we are; except we are regenerated by the Spirit of God."],
+      [4, 9, "Doth not God then do injustice to man by requiring from him, in his law, that which he cannot perform?", "Not at all; for God made man capable of performing it; but man, by the instigation of the devil, and his own willful disobedience, deprived himself and all his posterity of those divine gifts."],
+      [4, 10, "Will God suffer such disobedience and rebellion to go unpunished?", "By no means, but is terribly displeased with our original, as well as actual sins; and will punish them in his just judgment temporally, and eternally; as he hath declared, “Cursed is every one that continueth not in all things which are written in the book of the law to do them.”"],
+      [4, 11, "Is not God then also merciful?", "God is indeed merciful; but also just; therefore his justice requires that sin, which is committed against the most high majesty of God, be also punished with extreme, that is, with everlasting punishment, both of body and soul."],
+      [5, 12, "Since then, by the righteous judgment of God, we deserve temporal and eternal punishment, is there no way by which we can escape that punishment, and be again received into favor?", "God will have his justice satisfied; and therefore we must make this full satisfaction, either by ourselves, or by another."],
+      [5, 13, "Can we ourselves then make this satisfaction?", "By no means; but on the contrary we daily increase our debt."],
+      [5, 14, "Can there then be found anywhere one, who is a mere creature, able to satisfy for us?", "None: for first, God will not punish any other creature for the sin which man hath committed; and further, no mere creature can sustain the burden of God’s eternal wrath against sin, so as to deliver others from it."],
+      [5, 15, "What sort of mediator and deliverer, then, must we seek for?", "For one who is very man, and perfectly righteous; and yet more powerful than all creatures; that is, one who is also very God."],
+      [6, 16, "Why must he be very man, and also perfectly righteous?", "Because the justice of God requires that the same human nature, which hath sinned, should likewise make satisfaction for sin; and one, who is himself a sinner, cannot satisfy for others."],
+      [6, 17, "Why must he in one person be also very God?", "That he might, by the power of his Godhead, sustain, in his human nature, the burden of God’s wrath; and might obtain for, and restore to us righteousness and life."],
+      [6, 18, "Who then is that mediator who is in one person both very God, and a real righteous man?", "Our Lord Jesus Christ: “who of God is made unto us wisdom, and righteousness and sanctification, and redemption.”"],
+      [6, 19, "Whence knowest thou this?", "From the holy Gospel which God first revealed in Paradise; and afterwards published by the Patriarchs and Prophets; and was pleased to represent it by the shadows of sacrifices, and the other ceremonies of the law; and lastly has accomplished it by his only begotten son."],
+      [6, 20, "Are all men, then, as they perished in Adam, saved by Christ?", "No; only those who are ingrafted into him, and receive all his benefits by a true faith."],
+      [6, 21, "What is true faith?", "True faith is not only a certain knowledge, whereby I hold for truth all that God has revealed to us in his word; but also an assured confidence, which the Holy Ghost works by the gospel in my heart; that not only to others, but to me also, remission of sin, everlasting righteousness and salvation, are freely given by God; merely of grace, only for the sake of Christ’s merits."],
+      [7, 22, "What is then necessary for a Christian to believe?", "All things promised us in the gospel; which the articles of our catholic undoubted Christian faith, briefly teach us."],
+      [7, 23, "What are these articles?", "1. I believe in God, the Father Almighty, maker of heaven and earth. 2. And in Jesus Christ, his only begotten Son, our Lord. 3. Who was conceived by the Holy Ghost, born of the Virgin Mary. 4. Suffered under Pontius Pilate; was crucified, dead and buried; he descended into hell. 5. The third day he rose from the dead. 6. He ascended into heaven, and sitteth at the right hand of God, the Father Almighty. 7. From thence he shall come to judge the quick and the dead. 8. I believe in the Holy Ghost. 9. I believe in the Holy Catholic Church: the communion of saints. 10. The forgiveness of sins. 11. The resurrection of the body. 12. And the life everlasting."],
+      [8, 24, "How are these articles divided?", "Into three parts: the first is of God the Father, and our Creation; the second, of God the Son, and our Redemption; the third, of God the Holy Ghost, and our Sanctification."],
+      [8, 25, "Since there is but one divine essence, why speakest thou of Father, Son, and Holy Ghost?", "Because God has so revealed himself in his word, that these three and distinct persons, are the one, true, and eternal God."],
+      [9, 26, "What believest thou when thou sayest “I believe in God the Father Almighty, maker of Heaven and Earth?”", "That the eternal Father of our Lord Jesus Christ, who of nothing made heaven and earth, with all that is in them; who likewise upholds and governs the same by his eternal counsel and providence; is, for the sake of Christ his Son, my God and my Father; on whom I rely so entirely, that I have no doubt but that he will provide me with all things necessary for soul and body; and further, that he will make whatever evils he sends upon me in this valley of tears, turn out to my advantage; for he is able to do it, being Almighty God, and willing, being a faithful Father."],
+      [10, 27, "What dost thou mean by the Providence of God?", "The almighty, and every where present power of God; whereby, as it were, by his hand, he upholds and governs heaven, earth, and all creatures; so that herbs and grass, rain and drought, fruitful and barren years, meat and drink, health and sickness, riches and poverty, yea all things, come not by chance, but by his fatherly hand."],
+      [10, 28, "What advantage is it to us to know that God has created, and by his providence doth still uphold all things?", "That we may be patient in adversity; thankful in prosperity; and that in all things which may hereafter befall us, we place our firm trust in our faithful God and Father, that nothing shall separate us from his love; since all creatures are so in his hand, that without his will they cannot so much as move."],
+      [11, 29, "Why is the Son of God called Jesus, that is, a Saviour?", "Because he saveth us, and delivereth us from our sins; and likewise because we ought not to seek, neither can find salvation in any other."],
+      [11, 30, "Do such then believe in Jesus the only Saviour, who seek their salvation and happiness of saints, of themselves or anywhere else?", "They do not; for though they boast of him in words yet in deeds they deny Jesus, the only deliverer and Saviour: for one of these two things must be true, that either Jesus is not a complete Saviour, or that they, who by a true faith receive this Saviour, must find all things in him necessary to their salvation."],
+      [12, 31, "Why is he called Christ, that is, anointed?", "Because he is ordained of God the Father, and anointed with the Holy Ghost, to be our chief Prophet and Teacher; who has fully revealed to us the secret counsel and will of God concerning our redemption; and to be our only High Priest, who, by the one sacrifice of his body, has redeemed us, and makes continual intercession with the Father for us; and also to be our eternal King, who governs us by his word and Spirit, and who defends and preserves us in the enjoyment of that salvation he has purchased for us."],
+      [12, 32, "But why art thou called a Christian?", "Because I am a member of Christ by faith; and thus am partaker of his anointing; that so I may confess his name, and present myself a living sacrifice of thankfulness to him; and also, that with a free and good conscience I may fight against sin and Satan in this life; and afterwards reign with him eternally, over all creatures."],
+      [13, 33, "Why is Christ called the only begotten Son of God, since we are also the children of God?", "Because Christ alone is the eternal, and natural Son of God; but we are children adopted of God, by grace, for his sake."],
+      [13, 34, "Wherefore callest thou him, Our Lord?", "Because he has redeemed us, both soul and body, from all our sins; not with gold or silver, but with his precious blood; and has delivered us from all the power of the devil, and thus made us his own property."],
+      [14, 35, "What is the meaning of the words, “He was conceived by the Holy Ghost, born of the Virgin Mary?”", "That God’s eternal Son, who is, and continues true and eternal God; took upon him the very nature of man, of the flesh and blood of the Virgin Mary by the operation of the Holy Ghost; that he might also be the true seed of David; like unto his brethren in all things, sin excepted."],
+      [14, 36, "What profit dost thou receive by Christ’s holy conception and nativity?", "That he is our Mediator; and with his innocence and perfect holiness covers, in the sight of God, my sins; wherein I was conceived and brought forth."],
+      [15, 37, "What dost thou understand by the words, He suffered?", "That he, all the time he lived on earth; but especially at the end of his life, sustained in body and soul, the wrath of God against the sins of mankind; that so by his passion, as the only propitiatory sacrifice, he might redeem our body and soul from everlasting damnation and obtain for us the favor of God, righteousness, and eternal life."],
+      [15, 38, "Why did Christ suffer under Pontius Pilate, as his judge?", "That he, being innocent, and yet condemned by a temporal judge, might thereby free us from the severe judgment of God, to which we were exposed."],
+      [15, 39, "Is there anything more in his being crucified than if he had died some other death?", "Yes, there is; for thereby I am assured, that he took on him the curse which lay upon me; for the death of the cross was accursed of God."],
+      [16, 40, "Why was it necessary for Christ to humble himself even unto death?", "Because with respect to the justice, and truth of God, satisfaction for our sins could be made no otherwise, than by the death of the Son of God."],
+      [16, 41, "Why was he also “buried”?", "Thereby to prove that he was really dead."],
+      [16, 42, "Since then Christ died for us, why must we also die?", "Our death is not a satisfaction for our sins, but only an abolishing of sin; and a passage into eternal life."],
+      [16, 43, "What further benefit do we receive from the sacrifice and death of Christ on the cross?", "That by virtue thereof our old man is crucified, dead, and buried with him; that so the corrupt inclinations of the flesh may no more reign in us; but that we may offer ourselves unto him a sacrifice of thanksgiving."],
+      [16, 44, "Why is there added, “He descended into Hell?”", "That in my greatest temptations, I may be assured, and wholly comfort myself in this: that my Lord Jesus Christ, by his inexpressible anguish, pains, terrors, and hellish agonies, in which he was plunged during all his sufferings, but especially on the cross, hath delivered me from the anguish and torments of hell."],
+      [17, 45, "What does the resurrection of Christ profit us?", "First: by his resurrection he hath overcome death, that he might make us partakers of that righteousness which he had purchased for us by his death. Secondly, we are also by his power raised up to a new life. And lastly, the resurrection of Christ is a sure pledge of our blessed resurrection."],
+      [18, 46, "How dost thou understand these words, He ascended into heaven?", "That Christ, in the sight of his disciples, was taken up from the earth into heaven; and that he continues there for our interest; until he come again to judge the quick and dead."],
+      [18, 47, "Is not Christ then with us, even to the end of the world, as he hath promised?", "Christ is very man and very God: with respect to his human nature, he is no more on earth: but with respect to his Godhead, majesty, grace and Spirit, he is at no time absent from us."],
+      [18, 48, "But if his human nature is not present wherever his Godhead is, are then these two natures in Christ separated from one another?", "Not at all: for since the Godhead is incomprehensible and omnipresent, it must necessarily follow that the same is not limited with the human nature he assumed, and yet remains personally united to it."],
+      [18, 49, "Of what advantage to us is Christ’s ascension into heaven?", "First, that he is our Advocate in the presence of his Father in heaven: secondly, that we have our flesh in heaven, as a sure pledge that he, as the head, will also take up to himself, us, his members: and thirdly, that he sends us his Spirit, as an earnest, by whose power we “seek the things which are above, where Christ sitteth at the right hand of God, and not things on earth.”"],
+      [19, 50, "Why is it added, And sitteth at the right hand of God?", "Because Christ is ascended into heaven for this end, that he might there appear as head of his Church: by whom the Father governs all things."],
+      [19, 51, "What profit is this glory of Christ, our head, unto us?", "First, that by his Holy Spirit he poureth out heavenly graces upon us, his members: and then, that by his power he defends and preserves us against all his enemies."],
+      [19, 52, "What comfort is it to thee, that Christ shall come again to judge the quick and the dead?", "That in all my sorrows and persecutions, with uplifted head, I look for the very same person: who before offered himself, for my sake, to the tribunal of God, and hath removed all curse from me, to come as judge from heaven; who shall cast all his and my enemies into everlasting condemnation: but shall translate me, with all his chosen ones, to himself, with heavenly joys and glory."],
+      [20, 53, "What dost thou believe concerning the Holy Ghost?", "First, that he is true and co-eternal God with the Father and the Son; secondly, that he is also given me, to make me by a true faith a partaker Christ and all his benefits; that he may comfort me, and abide with me forever."],
+      [21, 54, "What believest thou concerning the “Holy Catholic Church” of Christ?", "That the Son of God, from the beginning to the end of the world, gathers, defends and preserves to himself, by his Spirit and word, out of the whole human race, a church chosen to everlasting life; agreeing in the true faith: and that I am, and for ever shall remain a living member thereof."],
+      [21, 55, "What do you understand by, “The Communion of Saints?”", "First, that all and every one who believes, being members of Christ, are in common partakers of him, and of all his riches and gifts: secondly, that every one must know it to be his duty, readily and cheerfully to employ his gifts for the advantage and salvation of other members."],
+      [21, 56, "What believest thou concerning, “The Forgiveness of sins?”", "That God, for the sake of Christ’s satisfaction, will no more remember my sins, neither my corrupt nature, against which I have to struggle all my life long: but will graciously, impute to me the righteousness of Christ, that I may never be condemned before the tribunal of God."],
+      [22, 57, "What comfort doth the “Resurrection of the body” afford thee?", "That not only my soul, after this life, shall be immediately taken up to Christ, its head: but also that this my body, being raised by the power of Christ, shall be reunited with my soul, and made like unto the glorious body of Christ."],
+      [22, 58, "What comfort takest thou from the article of “Life everlasting”?", "That since I now feel in my heart the beginning of eternal joy, after this life I shall inherit perfect salvation; which “eye hath not seen, nor ear heard, neither hath it entered into the heart of man” to conceive; and that, to praise God therein forever."],
+      [23, 59, "But what doth it profit thee now that thou believest all this?", "That I am righteous in Christ, before God; and an heir of eternal life."],
+      [23, 60, "How art thou righteous before God?", "Only by a true faith in Jesus Christ: so that though my conscience accuse me that I have grossly transgressed all the commands of God, and kept none of them, and am still inclined to all evil: notwithstanding God, without any merit mine, but only of mere grace, grants and imputes to me the perfect satisfaction, righteousness and holiness of Christ: even so, as if I never had had, nor committed any sin; yea, as if I had fully accomplished all that obedience which Christ hath accomplished for me; inasmuch as I embrace such benefit with a believing heart."],
+      [23, 61, "What sayest thou that thou art righteous by faith only?", "Not that I am acceptable to God on account of the worthiness of my faith; but because only the satisfaction, righteousness and holiness of Christ is my righteousness before God; and that I cannot receive or apply the same to myself in any other way than by faith only."],
+      [24, 62, "But why cannot our good works be the whole or part of our righteousness before God?", "Because that the righteousness which can be approved before the tribunal of God, must be absolutely perfect, and in all respects conformable to the divine law; and also, that our best works in this life are all imperfect and defiled with sin."],
+      [24, 63, "What! do not our good works merit, which yet God will reward in this and a future life?", "This reward is not of merit: but of grace."],
+      [24, 64, "But doth not this doctrine make men careless and profane?", "By no means: for it is impossible that those who are implanted into Christ by a true faith, should not bring forth fruits of thankfulness."],
+      [25, 65, "Since then we are made partakers of Christ, and all his benefits, by faith only, whence doth this faith proceed?", "From the Holy Ghost, who works faith in our hearts by the preaching of the gospel; and confirms it by the use of the Sacraments."],
+      [25, 66, "What are the sacraments?", "The sacraments are holy visible signs and seals, appointed of God; for this end, that by the use thereof he may the more fully declare and seal to us the promise of the gospel; namely, that he grants us freely the remission of sin and life eternal, for the sake of that one sacrifice of Christ, accomplished on the cross."],
+      [25, 67, "Are both word and sacraments then ordained and appointed for this end, that they may direct our faith to the sacrifice of Jesus Christ, on the cross, as the only ground of our salvation?", "Yes, indeed, for the Holy Ghost teaches us in the gospel; and assures us by the sacraments, that the whole of our salvation depends upon that one sacrifice of Christ, which he offered for us on the cross."],
+      [25, 68, "How many sacraments has Christ instituted in the new covenant or testament?", "Two, namely, Holy Baptism, and the Holy Supper."],
+      [26, 69, "How art thou admonished and assured, by holy baptism, that the one sacrifice of Christ upon the cross is of real advantage to thee?", "Thus, that Christ appointed this external washing with water, adding thereunto this promise, that I am as certainly washed by his blood and Spirit, from all the pollution of my soul, that is, from all my sins, as I am washed externally with water, by which the filthiness of the body is commonly washed away."],
+      [26, 70, "What is it to be washed with the blood and the spirit of Christ?", "It is to receive of God the remission of sins, freely, for the sake of Christ’s blood, which is shed for us by his sacrifice upon the cross; and also to be renewed by the Holy Ghost, and sanctified to be members of Christ, so that we may more and more die unto sin, and lead holy and unblamable lives."],
+      [26, 71, "Where has Christ promised us that he will certainly wash us by his blood and Spirit, as we are washed with the water of baptism?", "In the institution of baptism, which is thus expressed: “Go ye, therefore, and teach all nations, baptizing them in the name of the Father, and of the Son, and of the Holy Ghost”: “he that believeth and is baptized, shall be saved, but he that believeth not shall be damned.” This promise is also repeated, where the scripture calls baptism “the washing of regeneration,” and “the washing away of sins.”"],
+      [27, 72, "Is then the external baptism with water, the washing away of sin itself?", "Not at all, for the blood of Jesus Christ only, and the Holy Ghost, cleanse us from all sin."],
+      [27, 73, "Why then doth the Holy Ghost call baptism “the washing of regeneration” and the washing away of sins?", "God speaks not thus without great cause, namely, not only thereby to teach us, that, as the filth of the body is purged away by water, so our sins are removed by the blood and Spirit of Jesus Christ: but especially that, by this divine pledge and sign, he may assure us that we are spiritually cleansed from our sins as really as we are externally washed with water."],
+      [27, 74, "Are infants also to be baptized?", "Yes, for since they as well as the adult are included in the covenant and church of God; and since redemption from sin by the blood of Christ, and the Holy Ghost, the author of faith, is promised to them no less than to the adult: they must, therefore, by baptism, as a sign of the covenant, be also admitted into the Christian Church; and be distinguished from the children of infidels; as was done in the old covenant or testament by circumcision; instead of which baptism was instituted in the new covenant."],
+      [28, 75, "How art thou admonished and assured in the Lord’s supper, that thou art a partaker of that one sacrifice of Christ, accomplished on the cross, of all his benefits?", "Thus, that Christ has commanded me, and all believers, to eat of this broken bread, and to drink of this cup, in remembrance of him; adding these promises, first, that his body was offered and broken on the cross for me, and his blood shed for me, certainly as I see with my eyes the bread of the Lord broken for me, and the cup communicated to me; and further, that he feeds and nourishes my soul to everlasting life, with his crucified body and shed blood, as assuredly as I receive from the hands of the minister and taste with my mouth the bread and cup of the Lord, as certain signs of the body and blood of Christ."],
+      [28, 76, "What is it to eat the crucified body, and drink the shed blood of Christ?", "It is not only to embrace with a believing heart, all the sufferings and death of Christ, and thereby to obtain the pardon of sin and life eternal: but also, besides that, to become more and more united to his sacred body, by the Holy Ghost, who dwells both in Christ and in us; so that we, although Christ is in heaven, and we on earth, are, notwithstanding, “flesh of his flesh, and bone of his bone”; and that we live and are governed for ever by one Spirit, as members of the same body are by one soul."],
+      [28, 77, "Where has Christ promised, that he will as certainly feed and nourish believers with his body and blood, as they eat of this broken bread, and drink of this cup?", "In the institution of the supper, which is thus expressed: “The Lord Jesus, in the same night in which he was betrayed, took bread, and when he had given thanks, he brake it, and said, take, eat; this is my body which is broken for you: this do in remembrance of me; after the same manner also he took the cup, when he had supped, saying, this cup is the new testament in my blood: this do ye as often as ye drink it, in remembrance of me. For as often as ye eat this bread and drink this cup, ye do shew the Lord’s death until he come.” This promise is repeated by the holy Apostle Paul, where he says: “the cup of blessing which we bless, is it not the communion of the blood of Christ? the bread which we break, is it not the communion of the body of Christ? for we, being many, are one bread and one body: because we are all partakers of that one bread.”"],
+      [29, 78, "Do then the bread and wine become the very body and blood of Christ?", "Not at all; but as the water in baptism is not changed into the blood of Christ, neither is the washing away of sin itself, being only the sign and confirmation thereof appointed of God; so the bread of the Lord’s supper is not changed into the very body of Christ, though, agreeably to the nature and properties of sacraments, it is called the body of Christ Jesus."],
+      [29, 79, "Why then doth Christ call the bread his body, and the cup his blood, or the new covenant in his blood, and Paul, the “communion of the body and blood of Christ?”", "Christ speaks thus not without great reason, namely, not only thereby to teach us, that as bread and wine support this temporal life, so his crucified body and shed blood are the true meat and drink whereby our souls are fed to eternal life: but more especially by these visible signs and pledges to assure us, that we are as really partakers of his true body and blood (by the operation of the Holy Ghost) as we receive by the mouths of our bodies these holy signs in remembrance of him: and that all his sufferings and obedience are as certainly ours, as if we had in our own persons suffered and made satisfaction for our sins to God."],
+      [30, 80, "What difference is there between the Lord’s supper and the Popish mass?", "The Lord’s supper testifies to us, that we have a full pardon of all sin by the only sacrifice of Jesus Christ, which he himself has once accomplished on the cross; and that we by the Holy Ghost are ingrafted into Christ; who, according to his human nature, is not now on earth, but in heaven, at the right hand of God his Father, and will there be worshipped by us; but the mass teacheth that the living and the dead have not the pardon of sins, through the sufferings of Christ, unless Christ is also daily offered for them by the priests; and further, that Christ is bodily under the form of bread and wine, and therefore is to be worshipped in them; so that the mass, at bottom, is nothing else than a denial of the one sacrifice and sufferings of Jesus Christ, and an accursed idolatry."],
+      [30, 81, "For whom is the Lord’s supper instituted?", "For those who are truly sorrowful for their sins, and yet trust that these are forgiven them for the sake of Christ; and that their remaining infirmities are covered by his passion and death; and who also earnestly desire to have their faith more and more strengthened, and their lives more holy; but hypocrites, and such as turn not to God with sincere hearts, eat and drink judgment to themselves."],
+      [30, 82, "Are they also to be admitted to this supper, who, by confession and life, declare themselves infidels and ungodly?", "No: for by this the covenant of God would be profaned, and his wrath kindled against the whole congregation: therefore it is the duty of the Christian Church, according to the appointment Christ, and his apostles, to exclude such persons by the keys of the kingdom of heaven, until they show amendment of life."],
+      [31, 83, "What are the keys of the kingdom of heaven?", "The preaching of the holy gospel, and Christian discipline, or the excommunication out of the Christian Church: by these two the kingdom of heaven is opened to believers, and shut against unbelievers."],
+      [31, 84, "How is the kingdom of heaven opened and shut by the preaching of the holy gospel?", "Thus: when, according to the command of Christ, it is declared and publicly testified to all and every believer, that whenever they receive the promise of the gospel by a true faith, all their sins are really forgiven them of God, for the sake of Christ’s merits; and on the contrary, when it is declared and testified to all unbelievers, and such as do not sincerely repent, that they stand exposed to the wrath of God and eternal condemnation, so long as they are unconverted; according to which testimony God will judge them, both in this life and the life to come."],
+      [31, 85, "How is the kingdom of heaven shut and opened by Christian discipline?", "Thus: when, according to the command of Christ, those who, under the name of Christians, maintain doctrines or practices inconsistent therewith, will not, after having been brotherly admonished, renounce their errors and wicked course of life, are complained of to the Church, or to those who are thereunto appointed by the Church; and if they despise their admonition, are, by them, forbid the use of the sacraments; whereby they are excluded from the Christian Church, and by God himself from the kingdom of Christ: and when they promise and show real amendment, are again received as members of Christ and his Church."],
+      [32, 86, "Since then we are delivered from our misery, merely of grace through Christ, without any merit of ours, why must we still do good works?", "Because that Christ, having redeemed and delivered us by his blood, also renews us by his Holy Spirit, after his own image; that so we may testify, by the whole of our conduct, our gratitude to God for his blessings, and that he may be praised by us; also, that every one may be assured in himself of his faith, by the fruits thereof; and that by our godly conversation others may be gained to Christ."],
+      [32, 87, "Cannot they then be saved, who, continuing in their wicked and ungrateful lives, are not converted to God?", "By no means; for the holy scripture declares that no unchaste person, idolater, adulterer, thief, covetous man, drunkard, slanderer, robber, or any such like, shall inherit the kingdom of God."],
+      [33, 88, "In how many parts doth the true conversion of man consist?", "In two parts: in the mortification of the old man; and in the quickening of the new man."],
+      [33, 89, "What is the mortification of the old man?", "It is a sincere sorrow of heart, that we have provoked God by our sins; and more and more to hate and flee from them."],
+      [33, 90, "What is the quickening of the new man?", "It is a sincere joy of heart in God, through Christ, and with love and delight to live according to the will of God in all good works."],
+      [33, 91, "But what are good works?", "Only those which proceed from a true faith; are performed according to the law of God, and to his glory, and not such as are founded on our imaginations, or the institutions of men."],
+      [34, 92, "What is the Law of God?", "God spake all these words, saying: I am the Lord thy God, which hath brought thee out of the land of Egypt, out of the house of bondage. First Commandment: Thou shalt have no other gods before me. Second Commandment: Thou shalt not make unto thyself any graven image, nor the likeness of any thing that is in heaven above, or in the earth beneath, or in the water under the earth. Thou shalt not bow down thyself to them, nor serve them; for I the Lord thy God am a jealous God, visiting iniquity of the fathers upon the children, to the third and fourth generation of them that hate me, and showing mercy unto thousands of them that love me and keep my commandments. Third Commandment: Thou shalt not take the name of the Lord thy God in vain: for the Lord will not hold him guiltless that taketh his name in vain. Fourth Commandment: Remember the Sabbath day to keep it holy: six days shalt thou labour, and do all thy work, but the seventh day is the Sabbath of the Lord thy God: in it thou shalt do no manner of work, thou nor thy son nor thy daughter, thy man servant nor thy maid servant nor thy cattle, nor the stranger that is within thy gates. For in six days the Lord made heaven and earth, the sea, and all that in them is, and rested the seventh day; wherefore the Lord blessed the Sabbath day and hallowed it. Fifth Commandment: Honour thy father and thy mother, that thy days may be long in the land which the Lord thy God giveth thee. Sixth Commandment: Thou shalt not kill. Seventh Commandment: Thou shalt not commit adultery. Eighth Commandment: Thou shalt not steal. Ninth Commandment: Thou shalt not bear false witness against thy neighbour. Tenth Commandment: Thou shalt not covet thy neighbour’s house, thou shalt not covet thy neighbour’s wife, nor his man servant, nor his maid servant, nor his ox, nor his ass, nor anything that is thy neighbour’s."],
+      [34, 93, "How are these ten commandments divided?", "Into two tables; the first of which teaches us how we must behave towards God; the second, what duties we owe to our neighbour."],
+      [34, 94, "What doth God enjoin in the first command?", "That I, as sincerely as I desire the salvation of my own soul, avoid and flee from all idolatry, sorcery, soothsaying, superstition, invocation of saints, or any other creatures; and learn rightly to know the only true God, trust in him alone; with humility and patience submit to him, expect all good things from him only; love, fear, and glorify him with my whole heart; so that I renounce and forsake all creatures, rather than commit even the least thing contrary to his will."],
+      [34, 95, "What is idolatry?", "Idolatry is instead of, or besides that one true God, who has manifested himself in his word, to contrive, or have any other object in which men place their trust."],
+      [35, 96, "What doth God require in the second command?", "That we in no wise represent God by images, nor worship him in any other way than he has commanded in his word."],
+      [35, 97, "Are images then not at all to be made?", "God neither can nor may be represented by any means; but as to creatures, though they may be represented, yet God forbids us to make, or to have any resemblances of them, either in order to worship them, or to serve God by them."],
+      [35, 98, "But may not images be tolerated in the churches, as books to the laity?", "No: for we must not pretend to be wiser than God, who will have his people taught not by dumb images; but by the lively preaching of his word."],
+      [36, 99, "What is required in the third command?", "That we, not only by cursing, or perjury, but also by rash swearing, must not abuse or profane the name of God; nor by silence or connivance be partakers of these horrible sins in others; and briefly, that we use the holy name of God no otherwise than with fear and reverence; so that he may be rightly confessed, and worshipped by us, and be glorified in all our words and works."],
+      [36, 100, "Is then the profaning of God’s name, by swearing and cursing, so heinous a sin, that his wrath is kindled against those who do not endeavour, as much as in them lies, to prevent and forbid such cursing and swearing?", "It undoubtedly is; for there is no sin greater or more provoking to God, than the profaning of his name, and therefore he has commanded this sin to be punished with death."],
+      [37, 101, "May we then swear religiously by the name of God?", "Yes: either when the magistrates demand it of the subjects; or when necessity requires us thereby to confirm fidelity and truth, to the glory of God, and the safety of our neighbours; for such an oath is founded on God’s word, and therefore was justly used by the saints, both in the old and new testament."],
+      [37, 102, "May we also swear by saints, or any other creatures?", "No; for a lawful oath is a calling upon God, as the one who knows the heart, that he will bear witness to the truth, and punish me if I swear falsely: which honor is due to no creature."],
+      [38, 103, "What doth God require in the fourth command?", "First, that the ministry of the gospel and the schools be maintained; and that I, especially on the Sabbath, that is, on the day of rest, diligently frequent the Church of God; to hear his word, to use the sacraments, publicly to call upon the Lord, and to contribute to the relief of the poor, as becomes a Christian. Secondly, that all the days of my life I cease from my evil works, and yield myself to the Lord, to work by his Holy Spirit in me, and thus begin in this life the eternal Sabbath."],
+      [39, 104, "What doth God require in the fifth command?", "That I show all honour, love and fidelity to my father and mother, and all in authority over me, and submit myself to their good instructions and correction with due obedience; and also patiently bear with their weakness and infirmities, since it pleases God to govern us by their hand."],
+      [40, 105, "What doth God require in the sixth command?", "That neither in thoughts, nor words, nor gestures, much less in deeds, I dishonour, hate, wound, or kill my neighbour, by myself, or by another, but that I lay aside all desire of revenge; also that I hurt not myself, or wilfully expose myself to danger. Wherefore also the magistrate is armed with the sword, to prevent murder."],
+      [40, 106, "But this command seems only to speak of murder?", "In forbidding murder, God teaches us, that he abhors the causes thereof: such as envy, hatred, anger, and desire of revenge; and that he accounts all these as murder."],
+      [40, 107, "But is it enough that we do not kill any man in the manner mentioned above?", "No: for when God forbids envy, hatred and anger, he commands us to love our neighbour as ourselves; to show patience, peace, meekness, mercy, and all kindness towards him, and to prevent his hurt as much as in us lies: and that we do good even unto our enemies."],
+      [41, 108, "What doth the seventh command teach us?", "That all uncleanness is accursed of God, and that therefore we must, with all our hearts, detest the same, and live chastely and temperately, whether in holy wedlock, or in single life."],
+      [41, 109, "Doth God forbid, in this command, only adultery and such like gross sins?", "Since both our body and soul are temples of the Holy Ghost, he commands us to preserve them pure and holy; therefore he forbids all unchaste actions, gestures, words, thoughts, desires, and whatever can entice man thereto."],
+      [42, 110, "What doth God forbid in the eighth command?", "God forbids not only those thefts and robberies which are punishable by the magistrate, but he comprehends under the name of theft, all wicked tricks and devices, whereby we design to appropriate to ourselves the goods which belong to our neighbour; whether it be by force, or under the appearance of right, as by unjust weights, ells, measures, fraudulent merchandise, false coins, usury, or by any other way forbidden by God: as also all covetousness, all waste and abuse of his gifts."],
+      [42, 111, "But what doth God require in this command?", "That I promote the advantage of my neighbour in every instance I can or may, and deal with him as I desire to be dealt with by others: further also, that I faithfully labor, so that I may be able to relieve the needy."],
+      [43, 112, "What is required in the ninth command?", "That I bear false witness against no man, nor falsify any man’s words: that I be no backbiter, or slanderer: that I do not judge, or join in condemning any man rashly or unheard: but that I avoid all sorts of lies, and deceit, as the proper works of the devil unless I would bring down upon me the heavy wrath of God; likewise, that in judgment and all other dealings, I love the truth, speak it uprightly, and confess it: also, that I defend and promote as much as I am able the honor and good character of my neighbour."],
+      [44, 113, "What doth the tenth command require of us?", "That even the smallest inclination, or thought, contrary to any of God’s commands, never rise in our hearts: but that at all times we hate all sin with our whole hearts and delight in all righteousness."],
+      [44, 114, "But can those who are converted to God, perfectly keep these commandments?", "No; but even the holiest men, while in this life, have only small beginnings of this obedience; yet so, that with a sincere resolution, they begin to live, not only according to some, but all the commands of God."],
+      [44, 115, "Why will God then have the ten commands so strictly preached, since no man in this life can keep them?", "First, that all our life time, we may learn more and more to know our sinful nature, and thus become the more earnest in seeking the remission of sin, and righteousness in Christ; likewise, that we constantly endeavor and pray to God for the grace of the Holy Spirit, that we may become more and more conformable to the image of God, until we arrive at the perfection proposed to us, in a life to come."],
+      [45, 116, "Why is prayer necessary for Christians?", "Because it is that chief part of thankfulness which God requires of us; and also, because God will give his grace and Holy Spirit to those only, who with sincere desire continually ask them of him, and are thankful for them."],
+      [45, 117, "What are the requisites of that prayer, which is acceptable to God, and which he will hear?", "First, that we from the heart pray to the one true God only, who has manifested himself in his word, for all things he has commanded us to ask of him; secondly, that we rightly and thoroughly know our need and misery, that so we may deeply humble ourselves in the presence of his divine majesty; thirdly, that we may be fully persuaded that he, notwithstanding we are unworthy of it, will, for the sake of Christ our Lord, certainly hear our prayer, as he has promised us in his word."],
+      [45, 118, "What hath God commanded us to ask of him?", "All things necessary for soul and body; which Christ our Lord has comprised in that prayer he himself has taught us."],
+      [45, 119, "What are the words of that Prayer?", "Our Father which art in heaven. Hallowed be thy name. Thy kingdom come. Thy will be done on earth, as it is in heaven. Give us this day our daily bread. And forgive us our debts, as we forgive our debtors. And lead us not into temptation, but deliver us from evil. For thine is the kingdom, and the power, and the glory, for ever. Amen."],
+      [46, 120, "Why hath Christ commanded us to address God thus: Our Father?", "That immediately, in the very beginning of our prayer, he might excite in us a child-like reverence for, and confidence in God, which are the foundation of our prayer; namely, that God is become our Father in Christ, and will much less deny us what we ask of him in true faith, than our parents refuse us earthly things."],
+      [46, 121, "Why is there added: Which art in Heaven?", "Lest we should form any earthly conceptions of God’s heavenly majesty: and that we may expect from his almighty power all things necessary for soul and body."],
+      [47, 122, "What is the first petition?", "“Hallowed be thy name.” That is, grant us first rightly to know thee, and to sanctify, glorify and praise thee in all thy works, in which thy power, wisdom, goodness, justice, mercy and truth, are clearly displayed; and further also, that we may so order and direct our whole lives, our thoughts, words and actions, as that thy name may never be blasphemed, but rather honored and praised on our account."],
+      [48, 123, "What is the second petition?", "“Thy kingdom come.” That is, rule us so by thy word and Spirit, that we may submit ourselves more and more to thee; preserve and increase thy Church; destroy the works of the devil, and all violence which would exalt itself against thee, and also all wicked counsels devised against thy holy word; until the full perfection of thy kingdom takes place, wherein thou shalt be all in all."],
+      [49, 124, "What is the third petition?", "“Thy will be done on earth, as it is in heaven.” That is, grant that we and all men may renounce our own will, and without murmuring obey thy will, which is only good; that so every one may attend to, and perform the duties of his station and calling, as willingly and faithfully as the angels do in heaven."],
+      [50, 125, "What is the fourth petition?", "“Give us this day our daily bread.” That is, be pleased to provide us with all things necessary for the body; that we may thereby acknowledge thee to be the only fountain of all good; and that neither our care nor industry, nor even thy gifts, can profit us without thy blessing, and therefore we may withdraw our trust from all creatures, and place it alone in thee."],
+      [51, 126, "What is the fifth petition?", "“And forgive us our debts, as we forgive our debtors.” That is, be pleased for the sake of Christ’s blood, not to impute to us, poor sinners, our transgressions, nor that depravity which always cleaves to us; even as we feel this evidence of thy grace in us, that is our firm resolution from the heart to forgive our neighbours."],
+      [52, 127, "What is the sixth petition?", "“And lead us not into temptation, but deliver us from evil.” That is, since we are so weak in ourselves that we cannot stand a moment; and besides this, since our mortal enemies, the devil, the world, and our own flesh, cease not to assault us; do thou, therefore preserve and strengthen us, by the power of thy Holy Spirit, that we may not be overcome in this spiritual warfare, but constantly and strenuously may resist our foes, until at last we obtain a complete victory."],
+      [52, 128, "How do you conclude your prayer?", "“For thine is the kingdom, the power, and the glory, for ever.” That is, all these we ask, because thou art our King and almighty, art willing and able to give us all good: and all this we pray for, that thereby not we, but thy holy name, may be glorified for ever."],
+      [52, 129, "What doth the word “Amen” signify?", "“Amen” signifies, it shall truly and certainly be; for my prayer is more assuredly heard of God than I feel in my heart I desire these things of him."]
+    ];
+
+    const PART_TITLES = {
+      1: "The First Part: Of Man’s Misery",
+      2: "The Second Part: Of Man’s Deliverance",
+      3: "The Third Part: Of Thankfulness"
+    };
+
+    (function () {
+      const MAX_RESULTS = 30;
+      const input = document.getElementById("q");
+      const results = document.getElementById("results");
+      const count = document.getElementById("count");
+      const full = document.getElementById("full");
+
+      function editDistance(a, b) {
+        const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+        for (let i = 1; i <= a.length; i++) {
+          const cur = [i];
+          for (let j = 1; j <= b.length; j++) {
+            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+            cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+          }
+          prev.splice(0, prev.length, ...cur);
+        }
+        return prev[b.length];
+      }
+
+      // 4 = exact, 3 = word starts with the term, 2 = close spelling, 0 = no match.
+      function scoreWord(word, term) {
+        if (word === term) return 4;
+        if (term.length >= 3 && word.startsWith(term)) return 3;
+        const allowed = term.length >= 8 ? 2 : term.length >= 4 ? 1 : 0;
+        if (allowed && Math.abs(word.length - term.length) <= allowed) {
+          if (editDistance(word, term) <= allowed) return 2;
+        }
+        return 0;
+      }
+
+      function tokenize(text) {
+        return text.toLowerCase().match(/[a-z0-9]+/g) || [];
+      }
+
+      function parseQuery(raw) {
+        const phrases = [];
+        const stripped = raw.replace(/"([^"]+)"/g, (_, p) => { phrases.push(p.toLowerCase().trim()); return " "; });
+        return { terms: tokenize(stripped), phrases: phrases.filter(Boolean) };
+      }
+
+      const ITEMS = QA.map(([day, no, q, a]) => ({
+        day: day,
+        no: no,
+        q: q,
+        a: a,
+        label: "Question " + no + " · Lord’s Day " + day,
+        search: ("question " + no + " lord day " + day + " " + q + " " + a).toLowerCase()
+      }));
+
+      function searchItems(query) {
+        const { terms, phrases } = parseQuery(query);
+        if (!terms.length && !phrases.length) return [];
+
+        const hits = [];
+        for (const item of ITEMS) {
+          if (phrases.some((p) => !item.search.includes(p))) continue;
+
+          let total = 0;
+          let allMatched = true;
+          const words = tokenize(item.search);
+          for (const term of terms) {
+            let best = 0;
+            for (const w of words) {
+              const s = scoreWord(w, term);
+              if (s > best) best = s;
+              if (best === 4) break;
+            }
+            if (best === 0) allMatched = false;
+            total += best;
+          }
+
+          if (!terms.length) {
+            total = 10 * phrases.length;
+          } else if (total === 0) {
+            continue;
+          } else if (allMatched) {
+            total += 5;
+          }
+          if (phrases.length) total += 10;
+
+          hits.push({ item: item, score: total });
+        }
+        hits.sort((a, b) => b.score - a.score || a.item.no - b.item.no);
+        return hits;
+      }
+
+      function escapeHtml(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      function highlight(text, terms) {
+        return text.split(/([A-Za-z0-9]+)/).map((part) => {
+          if (!/^[A-Za-z0-9]+$/.test(part)) return escapeHtml(part);
+          const w = part.toLowerCase();
+          const hit = terms.some((t) => scoreWord(w, t) > 0);
+          return hit ? "<mark>" + escapeHtml(part) + "</mark>" : escapeHtml(part);
+        }).join("");
+      }
+
+      function snippetFor(text, terms) {
+        const re = /[A-Za-z0-9]+/g;
+        let m, first = null;
+        while ((m = re.exec(text))) {
+          if (terms.some((t) => scoreWord(m[0].toLowerCase(), t) > 0)) { first = m.index; break; }
+        }
+        if (first === null) return text.slice(0, 260) + (text.length > 260 ? "..." : "");
+        const start = Math.max(0, first - 120);
+        const end = Math.min(text.length, first + 200);
+        return (start > 0 ? "..." : "") + text.slice(start, end) + (end < text.length ? "..." : "");
+      }
+
+      function render() {
+        const query = input.value;
+        if (!query.trim()) {
+          results.innerHTML = "";
+          count.textContent = "";
+          return;
+        }
+        const { terms } = parseQuery(query);
+        const hits = searchItems(query);
+        count.textContent = hits.length
+          ? "Showing " + Math.min(hits.length, MAX_RESULTS) + " of " + hits.length + " matching questions"
+          : "No matches. Try a shorter word or check the spelling.";
+
+        results.innerHTML = hits.slice(0, MAX_RESULTS).map(({ item }) => {
+          const snip = highlight(snippetFor(item.a, terms), terms);
+          return '<div class="result">' +
+            '<div class="group">' + escapeHtml(item.label) + '</div>' +
+            '<h2>' + escapeHtml(item.q) + '</h2>' +
+            '<p class="snippet">' + snip + '</p>' +
+            '</div>';
+        }).join("");
+      }
+
+      function renderFull() {
+        let html = "";
+        let lastDay = null;
+        for (const item of ITEMS) {
+          if (item.day !== lastDay) {
+            lastDay = item.day;
+            const part = item.no === 1 ? PART_TITLES[1] : item.no === 26 ? PART_TITLES[1] : item.no === 29 ? PART_TITLES[2] : item.no === 65 ? PART_TITLES[3] : null;
+            if (part) html += '<h3 style="margin-top:1.5rem">' + escapeHtml(part) + '</h3>';
+          }
+          html += '<div class="qa"><div class="group">Question ' + item.no + ' · Lord’s Day ' + item.day + '</div>' +
+            '<h3>' + escapeHtml(item.q) + '</h3>' +
+            '<p>' + escapeHtml(item.a) + '</p></div>';
+        }
+        full.innerHTML = html;
+      }
+
+      input.addEventListener("input", render);
+      renderFull();
+    })();
+  </script>
+</body>
+</html>
