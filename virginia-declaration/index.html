@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Search the Virginia Declaration of Rights (1776)</title>
+  <style>
+    :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --mark:#6b5a12; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:#000; color:var(--text); line-height:1.6; }
+    .container { max-width:760px; width:calc(100% - 2rem); margin:1.5rem auto; padding:2rem 1.25rem; background:var(--card); border:3px solid #4a4a4e; border-radius:16px; }
+    .back, .donate, .also { font-size:.95rem; }
+    .back a, .donate a, .also a { color:var(--accent); }
+    h1 { font-size:1.8rem; margin:.4rem 0 .25rem; }
+    .intro, .note, .count { color:var(--muted); margin:0 0 1rem; }
+    input[type=search] { width:100%; padding:.8rem 1rem; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:10px; }
+    input[type=search]:focus { outline:2px solid var(--accent); outline-offset:1px; }
+    .result { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:.9rem 1rem; margin:.7rem 0; }
+    .result .label { font-size:.8rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+    .result p { margin:.3rem 0 0; }
+    mark { background:var(--mark); color:inherit; border-radius:3px; padding:0 2px; }
+    .sec { margin:0 0 1rem; }
+    .sec b { color:var(--accent); font-weight:600; }
+    details { margin-top:1.5rem; }
+    summary { cursor:pointer; font-weight:600; padding:.5rem 0; }
+    .donate { color:var(--muted); margin-top:2rem; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <p class="back"><a href="../library/">&larr; Back to Library</a></p>
+    <h1>Virginia Declaration of Rights, 1776</h1>
+    <p class="intro">Adopted unanimously on 12 June 1776 by the Virginia Convention of Delegates, and drafted by George Mason. It set out the rights of the people and the limits on government, and it became the model for the Bill of Rights. Search by word or phrase. Partial words are found too.</p>
+
+    <input type="search" id="q" placeholder="Try: jury, religion, standing armies, press" autocomplete="off">
+    <p class="count" id="count"></p>
+    <div id="results"></div>
+
+    <details>
+      <summary>Full text of the Declaration</summary>
+      <div id="full"></div>
+    </details>
+
+    <p class="also">See also the <a href="../mayflower-compact/">Mayflower Compact</a>.</p>
+    <p class="note">Text from the Avalon Project at Yale Law School, in modernized spelling. Public domain.</p>
+    <p class="donate">
+      Found this useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
+    </p>
+  </main>
+
+  <script>
+    const SECTIONS = [
+      ["I", "That all men are by nature equally free and independent, and have certain inherent rights, of which, when they enter into a state of society, they cannot, by any compact, deprive or divest their posterity; namely, the enjoyment of life and liberty, with the means of acquiring and possessing property, and pursuing and obtaining happiness and safety."],
+      ["II", "That all power is vested in, and consequently derived from, the people; that magistrates are their trustees and servants, and at all times amenable to them."],
+      ["III", "That government is, or ought to be, instituted for the common benefit, protection, and security of the people, nation or community; of all the various modes and forms of government that is best, which is capable of producing the greatest degree of happiness and safety and is most effectually secured against the danger of maladministration; and that, whenever any government shall be found inadequate or contrary to these purposes, a majority of the community hath an indubitable, unalienable, and indefeasible right to reform, alter or abolish it, in such manner as shall be judged most conducive to the public weal."],
+      ["IV", "That no man, or set of men, are entitled to exclusive or separate emoluments or privileges from the community, but in consideration of public services; which, not being descendible, neither ought the offices of magistrate, legislator, or judge be hereditary."],
+      ["V", "That the legislative and executive powers of the state should be separate and distinct from the judicative; and, that the members of the two first may be restrained from oppression by feeling and participating the burthens of the people, they should, at fixed periods, be reduced to a private station, return into that body from which they were originally taken, and the vacancies be supplied by frequent, certain, and regular elections in which all, or any part of the former members, to be again eligible, or ineligible, as the laws shall direct."],
+      ["VI", "That elections of members to serve as representatives of the people in assembly ought to be free; and that all men, having sufficient evidence of permanent common interest with, and attachment to, the community have the right of suffrage and cannot be taxed or deprived of their property for public uses without their own consent or that of their representatives so elected, nor bound by any law to which they have not, in like manner, assented, for the public good."],
+      ["VII", "That all power of suspending laws, or the execution of laws, by any authority without consent of the representatives of the people is injurious to their rights and ought not to be exercised."],
+      ["VIII", "That in all capital or criminal prosecutions a man hath a right to demand the cause and nature of his accusation to be confronted with the accusers and witnesses, to call for evidence in his favor, and to a speedy trial by an impartial jury of his vicinage, without whose unanimous consent he cannot be found guilty, nor can he be compelled to give evidence against himself; that no man be deprived of his liberty except by the law of the land or the judgement of his peers."],
+      ["IX", "That excessive bail ought not to be required, nor excessive fines imposed; nor cruel and unusual punishments inflicted."],
+      ["X", "That general warrants, whereby any officer or messenger may be commanded to search suspected places without evidence of a fact committed, or to seize any person or persons not named, or whose offense is not particularly described and supported by evidence, are grievous and oppressive and ought not to be granted."],
+      ["XI", "That in controversies respecting property and in suits between man and man, the ancient trial by jury is preferable to any other and ought to be held sacred."],
+      ["XII", "That the freedom of the press is one of the greatest bulwarks of liberty and can never be restrained but by despotic governments."],
+      ["XIII", "That a well regulated militia, composed of the body of the people, trained to arms, is the proper, natural, and safe defense of a free state; that standing armies, in time of peace, should be avoided as dangerous to liberty; and that, in all cases, the military should be under strict subordination to, and be governed by, the civil power."],
+      ["XIV", "That the people have a right to uniform government; and therefore, that no government separate from, or independent of, the government of Virginia, ought to be erected or established within the limits thereof."],
+      ["XV", "That no free government, or the blessings of liberty, can be preserved to any people but by a firm adherence to justice, moderation, temperance, frugality, and virtue and by frequent recurrence to fundamental principles."],
+      ["XVI", "That religion, or the duty which we owe to our Creator and the manner of discharging it, can be directed by reason and conviction, not by force or violence; and therefore, all men are equally entitled to the free exercise of religion, according to the dictates of conscience; and that it is the mutual duty of all to practice Christian forbearance, love, and charity towards each other."]
+    ];
+
+    (function () {
+      const input = document.getElementById("q");
+      const results = document.getElementById("results");
+      const count = document.getElementById("count");
+      const full = document.getElementById("full");
+
+      function esc(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      function terms(q) {
+        return q.toLowerCase().match(/[a-z0-9]+/g) || [];
+      }
+
+      // Every word typed must appear in the section (partial words count).
+      function matches(text, ts) {
+        const t = text.toLowerCase();
+        return ts.every((w) => t.includes(w));
+      }
+
+      function highlight(text, ts) {
+        return esc(text).replace(/[A-Za-z0-9]+/g, (w) => {
+          const lw = w.toLowerCase();
+          return ts.some((t) => lw.includes(t)) ? "<mark>" + w + "</mark>" : w;
+        });
+      }
+
+      function render() {
+        const ts = terms(input.value);
+        if (!ts.length) {
+          results.innerHTML = "";
+          count.textContent = "";
+          return;
+        }
+        const hits = SECTIONS.filter(([, text]) => matches(text, ts));
+        count.textContent = hits.length
+          ? "Showing " + hits.length + " matching section" + (hits.length === 1 ? "" : "s") + " of 16"
+          : "No matches. Try a shorter word or check the spelling.";
+        results.innerHTML = hits.map(([num, text]) =>
+          '<div class="result"><div class="label">Section ' + num + '</div><p>' + highlight(text, ts) + '</p></div>'
+        ).join("");
+      }
+
+      full.innerHTML = SECTIONS.map(([num, text]) =>
+        '<div class="sec"><b>' + esc(num) + '.</b> ' + esc(text) + '</div>'
+      ).join("");
+
+      input.addEventListener("input", render);
+    })();
+  </script>
+</body>
+</html>
