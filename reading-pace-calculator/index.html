@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reading Pace Calculator</title>
+  <style>
+    :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --chip:#2a2a2d; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:#000; color:var(--text); line-height:1.5; }
+    .container { max-width:760px; width:calc(100% - 2rem); margin:1.5rem auto; padding:2rem 1.25rem; background:var(--card); border:3px solid #4a4a4e; border-radius:16px; }
+    .back, .donate { font-size:.95rem; }
+    .back a, .donate a { color:var(--accent); }
+    h1 { font-size:1.8rem; margin:.4rem 0 .25rem; }
+    .intro, .note { color:var(--muted); margin:0 0 1.25rem; }
+    label { display:block; font-size:.9rem; color:var(--muted); margin:1rem 0 .3rem; }
+    input[type=number] { width:100%; padding:.7rem .9rem; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:10px; }
+    input[type=number]:focus { outline:2px solid var(--accent); outline-offset:1px; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+    .chips { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.5rem; }
+    .chip { font:inherit; font-size:.85rem; padding:.3rem .7rem; border-radius:999px; border:1px solid var(--border); background:var(--chip); color:var(--text); cursor:pointer; }
+    .chip.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .result { margin-top:1.5rem; background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:1.1rem; }
+    .result .big { font-size:1.6rem; font-weight:600; }
+    .result p { margin:.4rem 0 0; color:var(--muted); }
+    .donate { color:var(--muted); margin-top:2rem; }
+    @media (max-width:520px) { .row { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <p class="back"><a href="../web-tools/">&larr; Back to Web Tools</a></p>
+    <h1>Reading Pace Calculator</h1>
+    <p class="intro">How long will it take to read something? Enter a length in words, or in pages, and pick a reading speed.</p>
+
+    <div class="row">
+      <div>
+        <label for="words">Total words</label>
+        <input type="number" id="words" min="0" step="100" value="80000">
+      </div>
+      <div>
+        <label for="wpm">Words per minute</label>
+        <input type="number" id="wpm" min="1" step="10" value="238">
+      </div>
+    </div>
+
+    <div class="chips" id="presets">
+      <button type="button" class="chip" data-wpm="150">Slow (150)</button>
+      <button type="button" class="chip active" data-wpm="238">Average (238)</button>
+      <button type="button" class="chip" data-wpm="300">Fast (300)</button>
+      <button type="button" class="chip" data-wpm="400">Speed reader (400)</button>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="pages">Or pages</label>
+        <input type="number" id="pages" min="0" step="10" value="320">
+      </div>
+      <div>
+        <label for="perPage">Words per page</label>
+        <input type="number" id="perPage" min="1" step="10" value="250">
+      </div>
+    </div>
+
+    <div class="result" id="result" aria-live="polite"></div>
+
+    <p class="note">The average adult reads silently at about 238 words per minute for non-fiction and fiction, according to a 2019 study by Brysbaert. Speed depends on the text, your familiarity with it, and how carefully you read.</p>
+    <p class="donate">
+      Found this useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      const words = document.getElementById("words");
+      const wpm = document.getElementById("wpm");
+      const pages = document.getElementById("pages");
+      const perPage = document.getElementById("perPage");
+      const result = document.getElementById("result");
+      const presets = document.querySelectorAll("#presets .chip");
+
+      function fmt(minutesTotal) {
+        const h = Math.floor(minutesTotal / 60);
+        const m = Math.round(minutesTotal % 60);
+        if (h === 0) return m + " min";
+        if (m === 0) return h + " h";
+        return h + " h " + m + " min";
+      }
+
+      function syncPresets() {
+        const v = Number(wpm.value);
+        presets.forEach((b) => b.classList.toggle("active", Number(b.dataset.wpm) === v));
+      }
+
+      // Editing words changes pages, and editing pages changes words, so they stay in step.
+      function fromWords() {
+        const w = Number(words.value) || 0;
+        pages.value = Math.round(w / (Number(perPage.value) || 1));
+        update(w);
+      }
+      function fromPages() {
+        const p = Number(pages.value) || 0;
+        words.value = Math.round(p * (Number(perPage.value) || 0));
+        update(Number(words.value));
+      }
+
+      function update(w) {
+        const speed = Number(wpm.value) || 0;
+        if (!speed || !w) {
+          result.innerHTML = '<div class="big">Enter a length and a speed</div>';
+          return;
+        }
+        const minutes = w / speed;
+        const hours = minutes / 60;
+        const perDay = [15, 30, 60].map((m) => {
+          const days = Math.ceil(minutes / m);
+          return days + " day" + (days === 1 ? "" : "s") + " at " + m + " min a day";
+        });
+        result.innerHTML =
+          '<div class="big">' + fmt(minutes) + '</div>' +
+          '<p>' + Math.round(w).toLocaleString() + ' words at ' + speed + ' words per minute (' + hours.toFixed(1) + ' hours).</p>' +
+          '<p>' + perDay.join(" &middot; ") + '</p>';
+      }
+
+      words.addEventListener("input", fromWords);
+      pages.addEventListener("input", fromPages);
+      perPage.addEventListener("input", fromWords);
+      wpm.addEventListener("input", () => { syncPresets(); update(Number(words.value)); });
+      presets.forEach((b) => b.addEventListener("click", () => {
+        wpm.value = b.dataset.wpm;
+        syncPresets();
+        update(Number(words.value));
+      }));
+
+      syncPresets();
+      fromWords();
+    })();
+  </script>
+</body>
+</html>
