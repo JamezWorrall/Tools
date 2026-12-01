@@ -10,9 +10,10 @@
     body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:#000; color:var(--text); line-height:1.5; }
     .container { max-width:760px; width:calc(100% - 2rem); margin:1.5rem auto; padding:2rem 1.25rem; background:var(--card); border:3px solid #4a4a4e; border-radius:16px; }
     .back, .donate { font-size:.95rem; }
-    .back a, .donate a { color:var(--accent); }
+    .back a, .donate a, .source a { color:var(--accent); }
     h1 { font-size:1.8rem; margin:.4rem 0 .25rem; }
     .intro, .note { color:var(--muted); margin:0 0 1.25rem; }
+    .source { color:var(--muted); font-size:.95rem; margin:1.5rem 0 0; }
     label { display:block; font-size:.9rem; color:var(--muted); margin:1rem 0 .3rem; }
     input[type=number] { width:100%; padding:.7rem .9rem; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:10px; }
     input[type=number]:focus { outline:2px solid var(--accent); outline-offset:1px; }
@@ -46,7 +47,8 @@
 
     <div class="chips" id="presets">
       <button type="button" class="chip" data-wpm="150">Slow (150)</button>
-      <button type="button" class="chip active" data-wpm="238">Average (238)</button>
+      <button type="button" class="chip active" data-wpm="238">Non-fiction (238)</button>
+      <button type="button" class="chip" data-wpm="260">Fiction (260)</button>
       <button type="button" class="chip" data-wpm="300">Fast (300)</button>
       <button type="button" class="chip" data-wpm="400">Speed reader (400)</button>
     </div>
@@ -64,7 +66,10 @@
 
     <div class="result" id="result" aria-live="polite"></div>
 
-    <p class="note">The average adult reads silently at about 238 words per minute for non-fiction and fiction, according to a 2019 study by Brysbaert. Speed depends on the text, your familiarity with it, and how carefully you read.</p>
+    <p class="note">Speeds depend on the text, your familiarity with it, and how carefully you read. Reading speeds for children, older adults and second-language readers are lower.</p>
+    <p class="source">
+      Source: Marc Brysbaert (2019), “How many words do we read per minute? A review and meta-analysis of reading rate,” <em>Journal of Memory and Language</em> 109, 104047. Based on 190 studies, the average silent reading rate for English adults is 238 words per minute for non-fiction and 260 for fiction. <a href="https://doi.org/10.1016/j.jml.2019.104047" target="_blank" rel="noopener">Read the paper (doi:10.1016/j.jml.2019.104047)</a>.
+    </p>
     <p class="donate">
       Found this useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
     </p>
