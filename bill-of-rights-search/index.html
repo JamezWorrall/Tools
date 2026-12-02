@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Search the English Bill of Rights (1689)</title>
+  <style>
+    :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --mark:#6b5a12; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:#000; color:var(--text); line-height:1.6; }
+    .container { max-width:760px; width:calc(100% - 2rem); margin:1.5rem auto; padding:2rem 1.25rem; background:var(--card); border:3px solid #4a4a4e; border-radius:16px; }
+    .back, .donate { font-size:.95rem; }
+    .back a, .donate a { color:var(--accent); }
+    h1 { font-size:1.8rem; margin:.4rem 0 .25rem; }
+    h2 { font-size:1.2rem; margin:1.8rem 0 .4rem; }
+    .intro, .note, .count { color:var(--muted); margin:0 0 1rem; }
+    input[type=search] { width:100%; padding:.8rem 1rem; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:10px; }
+    input[type=search]:focus { outline:2px solid var(--accent); outline-offset:1px; }
+    .result { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:.9rem 1rem; margin:.7rem 0; }
+    .result .label { font-size:.8rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+    .result p { margin:.3rem 0 0; }
+    mark { background:var(--mark); color:inherit; border-radius:3px; padding:0 2px; }
+    details { margin-top:1.5rem; }
+    summary { cursor:pointer; font-weight:600; padding:.5rem 0; }
+    .clause { margin:0 0 1rem; }
+    .clause b { color:var(--accent); font-weight:600; }
+    .donate { color:var(--muted); margin-top:2rem; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <p class="back"><a href="../library/">&larr; Back to Library</a></p>
+    <h1>English Bill of Rights, 1689</h1>
+    <p class="intro">An Act Declaring the Rights and Liberties of the Subject and Settling the Succession of the Crown. Passed after the Glorious Revolution, it set out the rights Parliament claimed against the Crown, and it still stands in English law. Search by word or phrase. Partial words are found too.</p>
+
+    <input type="search" id="q" placeholder="Try: petition, bail, freeholders, army, Parliament" autocomplete="off">
+    <p class="count" id="count"></p>
+    <div id="results"></div>
+
+    <details>
+      <summary>Full text of the Act</summary>
+      <div id="full"></div>
+    </details>
+
+    <p class="note">Text from the Avalon Project at Yale Law School. Public domain.</p>
+    <p class="donate">
+      Found this useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
+    </p>
+  </main>
+
+  <script>
+    const PREAMBLE = "Whereas the Lords Spiritual and Temporal and Commons assembled at Westminster, lawfully, fully and freely representing all the estates of the people of this realm, did upon the thirteenth day of February in the year of our Lord one thousand six hundred eighty-eight (old style date) present unto their Majesties, then called and known by the names and style of William and Mary, prince and princess of Orange, being present in their proper persons, a certain declaration in writing made by the said Lords and Commons in the words following.";
+
+    const GRIEVANCES = [
+      "Whereas the late King James the Second, by the assistance of divers evil counsellors, judges and ministers employed by him, did endeavour to subvert and extirpate the Protestant religion and the laws and liberties of this kingdom.",
+      "By assuming and exercising a power of dispensing with and suspending of laws and the execution of laws without consent of Parliament.",
+      "By committing and prosecuting divers worthy prelates for humbly petitioning to be excused from concurring to the said assumed power.",
+      "By issuing and causing to be executed a commission under the great seal for erecting a court called the Court of Commissioners for Ecclesiastical Causes.",
+      "By levying money for and to the use of the Crown by pretence of prerogative for other time and in other manner than the same was granted by Parliament.",
+      "By raising and keeping a standing army within this kingdom in time of peace without consent of Parliament, and quartering soldiers contrary to law.",
+      "By causing several good subjects being Protestants to be disarmed at the same time when papists were both armed and employed contrary to law.",
+      "By violating the freedom of election of members to serve in Parliament.",
+      "By prosecutions in the Court of King's Bench for matters and causes cognizable only in Parliament, and by divers other arbitrary and illegal courses.",
+      "And whereas of late years partial corrupt and unqualified persons have been returned and served on juries in trials, and particularly divers jurors in trials for high treason which were not freeholders.",
+      "And excessive bail hath been required of persons committed in criminal cases to elude the benefit of the laws made for the liberty of the subjects.",
+      "And excessive fines have been imposed; and illegal and cruel punishments inflicted.",
+      "And several grants and promises made of fines and forfeitures before any conviction or judgment against the persons upon whom the same were to be levied.",
+      "All which are utterly and directly contrary to the known laws and statutes and freedom of this realm."
+    ];
+
+    const DECLARATIONS = [
+      "That the pretended power of suspending the laws or the execution of laws by regal authority without consent of Parliament is illegal.",
+      "That the pretended power of dispensing with laws or the execution of laws by regal authority, as it hath been assumed and exercised of late, is illegal.",
+      "That the commission for erecting the late Court of Commissioners for Ecclesiastical Causes, and all other commissions and courts of like nature, are illegal and pernicious.",
+      "That levying money for or to the use of the Crown by pretence of prerogative, without grant of Parliament, for longer time, or in other manner than the same is or shall be granted, is illegal.",
+      "That it is the right of the subjects to petition the king, and all commitments and prosecutions for such petitioning are illegal.",
+      "That the raising or keeping a standing army within the kingdom in time of peace, unless it be with consent of Parliament, is against law.",
+      "That the subjects which are Protestants may have arms for their defence suitable to their conditions and as allowed by law.",
+      "That election of members of Parliament ought to be free.",
+      "That the freedom of speech and debates or proceedings in Parliament ought not to be impeached or questioned in any court or place out of Parliament.",
+      "That excessive bail ought not to be required, nor excessive fines imposed, nor cruel and unusual punishments inflicted.",
+      "That jurors ought to be duly impanelled and returned, and jurors which pass upon men in trials for high treason ought to be freeholders.",
+      "That all grants and promises of fines and forfeitures of particular persons before conviction are illegal and void.",
+      "And that for redress of all grievances, and for the amending, strengthening and preserving of the laws, Parliaments ought to be held frequently."
+    ];
+
+    const SETTLEMENT = "Upon which their said Majesties did accept the crown and royal dignity of the kingdoms of England, France and Ireland, and the dominions thereunto belonging, according to the resolution and desire of the said Lords and Commons. The crown and regal government of the said kingdoms and dominions shall be and continue to their said Majesties and the survivor of them during their lives and the life of the survivor of them, and the entire exercise of the regal power be only in and executed by his Majesty in the names of both their Majesties during their joint lives. After their deceases the crown shall remain to the heirs of the body of her Majesty, and for default of such issue to her Royal Highness the Princess Anne of Denmark and the heirs of the body of his said Majesty. It is also declared that every person who is, or shall be, reconciled to or shall hold communion with the see or Church of Rome, or shall profess the popish religion, or shall marry a papist, shall be excluded and for ever incapable to inherit, possess or enjoy the crown and government of this realm, and that every king and queen shall, on the first day of the meeting of the first Parliament after coming to the crown, make, subscribe and audibly repeat the declaration against popery in the statute made in the thirtieth year of the reign of King Charles the Second.";
+
+    const OATHS = "I, A.B., do sincerely promise and swear that I will be faithful and bear true allegiance to their Majesties King William and Queen Mary. So help me God. I, A.B., do swear that I do from my heart abhor, detest and abjure as impious and heretical this damnable doctrine and position, that princes excommunicated or deprived by the Pope or any authority of the see of Rome may be deposed or murdered by their subjects or any other whatsoever. And I do declare that no foreign prince, person, prelate, state or potentate hath or ought to have any jurisdiction, power, superiority, pre-eminence or authority, ecclesiastical or spiritual, within this realm. So help me God.";
+
+    const SECTIONS = [
+      "I. That the Act declares, and enacts, that from and after this present session of Parliament no dispensation by non obstante of or to any statute or any part thereof shall be allowed, but that the same shall be held void and of no effect, except a dispensation be allowed of in such statute, and except in such cases as shall be specially provided for by one or more bill or bills to be passed during this present session of Parliament.",
+      "II. Provided that no charter or grant or pardon granted before the twenty-third day of October in the year of our Lord one thousand six hundred eighty-nine shall be any ways impeached or invalidated by this Act, but that the same shall be and remain of the same force and effect in law and no other than as if this Act had never been made."
+    ];
+
+    const DECLARE_STATUS = "The Lords Spiritual and Temporal and Commons do claim, demand and insist upon all and singular the premises as their undoubted rights and liberties, and that no declarations, judgments, doings or proceedings to the prejudice of the people in any of the said premises ought in any wise to be drawn hereafter into consequence or example. They pray that the premises be declared and enacted as the true, ancient and indubitable rights and liberties of the people of this kingdom, and that all officers and ministers shall serve their Majesties and their successors according to the same in all time to come.";
+
+    const ITEMS = [
+      ["Preamble", PREAMBLE],
+      ...GRIEVANCES.map((t, i) => ["Grievance " + (i + 1), t]),
+      ...DECLARATIONS.map((t, i) => ["Declaration " + (i + 1), t]),
+      ["Claim of rights", DECLARE_STATUS],
+      ["Succession of the crown", SETTLEMENT],
+      ["Oaths", OATHS],
+      ["Sections", SECTIONS.join(" ")]
+    ];
+
+    (function () {
+      const input = document.getElementById("q");
+      const results = document.getElementById("results");
+      const count = document.getElementById("count");
+      const full = document.getElementById("full");
+
+      function esc(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      function terms(q) {
+        return q.toLowerCase().match(/[a-z0-9]+/g) || [];
+      }
+
+      // Every word typed must appear in the item (partial words count).
+      function matches(text, ts) {
+        const t = text.toLowerCase();
+        return ts.every((w) => t.includes(w));
+      }
+
+      function highlight(text, ts) {
+        return esc(text).replace(/[A-Za-z0-9]+/g, (w) => {
+          const lw = w.toLowerCase();
+          return ts.some((t) => lw.includes(t)) ? "<mark>" + w + "</mark>" : w;
+        });
+      }
+
+      function snippet(text, ts) {
+        const lower = text.toLowerCase();
+        let first = -1;
+        for (const t of ts) {
+          const i = lower.indexOf(t);
+          if (i !== -1 && (first === -1 || i < first)) first = i;
+        }
+        if (first === -1 || text.length <= 320) return text;
+        const start = Math.max(0, first - 120);
+        const end = Math.min(text.length, first + 200);
+        return (start > 0 ? "..." : "") + text.slice(start, end) + (end < text.length ? "..." : "");
+      }
+
+      function render() {
+        const ts = terms(input.value);
+        if (!ts.length) {
+          results.innerHTML = "";
+          count.textContent = "";
+          return;
+        }
+        const hits = ITEMS.filter(([, text]) => matches(text, ts));
+        count.textContent = hits.length
+          ? "Showing " + hits.length + " matching section" + (hits.length === 1 ? "" : "s") + " of " + ITEMS.length
+          : "No matches. Try a shorter word or check the spelling.";
+        results.innerHTML = hits.map(([label, text]) =>
+          '<div class="result"><div class="label">' + esc(label) + '</div><p>' + highlight(snippet(text, ts), ts) + '</p></div>'
+        ).join("");
+      }
+
+      full.innerHTML = ITEMS.map(([label, text]) =>
+        '<p class="clause"><b>' + esc(label) + '.</b> ' + esc(text) + '</p>'
+      ).join("");
+
+      input.addEventListener("input", render);
+    })();
+  </script>
+</body>
+</html>
