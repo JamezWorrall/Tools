@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JSON Formatter and Validator</title>
+  <style>
+    :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --chip:#2a2a2d; --bad:#ff8a8a; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:#000; color:var(--text); line-height:1.5; }
+    .container { max-width:760px; width:calc(100% - 2rem); margin:1.5rem auto; padding:2rem 1.25rem; background:var(--card); border:3px solid #4a4a4e; border-radius:16px; min-width:0; }
+    .back, .donate { font-size:.95rem; }
+    .back a, .donate a { color:var(--accent); }
+    h1 { font-size:1.8rem; margin:.4rem 0 .25rem; }
+    .intro, .note { color:var(--muted); margin:0 0 1.25rem; }
+    .note { font-size:.95rem; margin-top:1.5rem; }
+    label { display:block; font-size:.9rem; color:var(--muted); margin:1rem 0 .3rem; }
+    textarea { display:block; width:100%; min-width:0; min-height:12rem; padding:.7rem .9rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:.9rem; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:10px; resize:vertical; }
+    textarea:focus, pre:focus, .btn:focus { outline:2px solid var(--accent); outline-offset:1px; }
+    .buttons { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.9rem; }
+    .btn { font:inherit; font-size:.9rem; padding:.45rem .95rem; border-radius:999px; border:1px solid var(--border); background:var(--chip); color:var(--text); cursor:pointer; }
+    .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .status { margin:.9rem 0 0; min-height:1.5em; color:var(--muted); overflow-wrap:anywhere; }
+    .status.error { color:var(--bad); }
+    .status.ok { color:var(--accent); }
+    .result { margin-top:.5rem; min-width:0; }
+    .result-label { display:block; font-size:.9rem; color:var(--muted); margin:1rem 0 .3rem; }
+    pre { display:block; width:100%; max-width:100%; margin:0; padding:1rem; min-height:4rem; max-height:28rem; overflow-x:auto; overflow-y:auto; white-space:pre; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:.9rem; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:12px; }
+    .donate { color:var(--muted); margin-top:2rem; }
+    @media (max-width:520px) { .container { padding:1.5rem 1rem; } h1 { font-size:1.5rem; } }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <p class="back"><a href="../web-tools/">&larr; Back to Web Tools</a></p>
+    <h1>JSON Formatter and Validator</h1>
+    <p class="intro">Check, tidy and minify JSON. Nothing you type is sent to a server.</p>
+
+    <label for="input">JSON input</label>
+    <textarea id="input" spellcheck="false" placeholder='Paste JSON here, for example {"name": "Ada", "age": 36}'></textarea>
+
+    <div class="buttons">
+      <button type="button" class="btn primary" id="format">Format</button>
+      <button type="button" class="btn" id="minify">Minify</button>
+      <button type="button" class="btn" id="sort">Sort keys</button>
+      <button type="button" class="btn" id="clear">Clear</button>
+      <button type="button" class="btn" id="copy">Copy output</button>
+    </div>
+
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+
+    <div class="result">
+      <span class="result-label" id="output-label">Output</span>
+      <pre id="output" tabindex="0" aria-labelledby="output-label"></pre>
+    </div>
+
+    <p class="note">Numbers are read as JavaScript numbers, so very long integers may lose precision. Sort keys sorts object keys A to Z at every level; array order is kept.</p>
+    <p class="donate">
+      Found this useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      const input = document.getElementById("input");
+      const output = document.getElementById("output");
+      const status = document.getElementById("status");
+
+      function setStatus(msg, kind) {
+        status.textContent = msg;
+        status.className = "status" + (kind ? " " + kind : "");
+      }
+
+      function setOutput(text) {
+        output.textContent = text;
+      }
+
+      // Turns a JSON.parse error into a message with a line and column where the browser gives a position.
+      function describeError(err, text) {
+        const msg = String(err && err.message ? err.message : err);
+        if (/line\s+\d+/i.test(msg)) return "Invalid JSON: " + msg;
+        const m = msg.match(/position\s+(\d+)/i);
+        let pos = null;
+        if (m) pos = Number(m[1]);
+        else if (/end of JSON/i.test(msg)) pos = text.length;
+        if (pos === null || isNaN(pos)) return "Invalid JSON: " + msg;
+        const before = text.slice(0, pos);
+        const line = before.split("\n").length;
+        const column = pos - before.lastIndexOf("\n");
+        return "Invalid JSON: " + msg + " (line " + line + ", column " + column + ")";
+      }
+
+      // Returns { ok: true, value } or { ok: false } and updates the status line.
+      function parseInput() {
+        const text = input.value;
+        if (!text.trim()) {
+          setOutput("");
+          setStatus("Paste some JSON above to get started.");
+          return { ok: false };
+        }
+        try {
+          return { ok: true, value: JSON.parse(text) };
+        } catch (err) {
+          setOutput("");
+          setStatus(describeError(err, text), "error");
+          return { ok: false };
+        }
+      }
+
+      // Recursively rebuilds objects with keys in alphabetical order. Arrays keep their order.
+      function sortKeys(v) {
+        if (Array.isArray(v)) return v.map(sortKeys);
+        if (v !== null && typeof v === "object") {
+          const out = Object.create(null);
+          Object.keys(v).sort().forEach(function (k) { out[k] = sortKeys(v[k]); });
+          return out;
+        }
+        return v;
+      }
+
+      // Live check while typing: reports validity but leaves the output alone.
+      input.addEventListener("input", function () {
+        const text = input.value;
+        if (!text.trim()) { setStatus(""); return; }
+        try {
+          JSON.parse(text);
+          setStatus("Valid JSON.", "ok");
+        } catch (err) {
+          setStatus(describeError(err, text), "error");
+        }
+      });
+
+      document.getElementById("format").addEventListener("click", function () {
+        const r = parseInput();
+        if (!r.ok) return;
+        setOutput(JSON.stringify(r.value, null, 2));
+        setStatus("Valid JSON. Formatted with 2-space indent.", "ok");
+      });
+
+      document.getElementById("minify").addEventListener("click", function () {
+        const r = parseInput();
+        if (!r.ok) return;
+        setOutput(JSON.stringify(r.value));
+        setStatus("Valid JSON. Minified.", "ok");
+      });
+
+      document.getElementById("sort").addEventListener("click", function () {
+        const r = parseInput();
+        if (!r.ok) return;
+        setOutput(JSON.stringify(sortKeys(r.value), null, 2));
+        setStatus("Valid JSON. Keys sorted alphabetically at every level.", "ok");
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        input.value = "";
+        setOutput("");
+        setStatus("Cleared.");
+        input.focus();
+      });
+
+      document.getElementById("copy").addEventListener("click", async function () {
+        const text = output.textContent;
+        if (!text) {
+          setStatus("There is no output to copy yet. Format, minify or sort first.", "error");
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(text);
+          setStatus("Output copied to the clipboard.", "ok");
+        } catch (err) {
+          setStatus("Copy failed. Select the output and copy it by hand.", "error");
+        }
+      });
+
+      setStatus("Paste some JSON above to get started.");
+    })();
+  </script>
+</body>
+</html>
