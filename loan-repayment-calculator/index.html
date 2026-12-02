@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Loan Repayment Calculator</title>
+  <style>
+    :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --chip:#2a2a2d; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:#000; color:var(--text); line-height:1.5; }
+    .container { max-width:760px; width:calc(100% - 2rem); margin:1.5rem auto; padding:2rem 1.25rem; background:var(--card); border:3px solid #4a4a4e; border-radius:16px; }
+    .back, .donate { font-size:.95rem; }
+    .back a, .donate a { color:var(--accent); }
+    h1 { font-size:1.8rem; margin:.4rem 0 .25rem; }
+    .intro, .note { color:var(--muted); margin:0 0 1.25rem; }
+    .note { font-size:.95rem; margin-top:1.25rem; }
+    label { display:block; font-size:.9rem; color:var(--muted); margin:1rem 0 .3rem; }
+    input[type=number] { width:100%; padding:.7rem .9rem; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:10px; }
+    input[type=number]:focus { outline:2px solid var(--accent); outline-offset:1px; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+    .result { margin-top:1.5rem; background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:1.1rem; }
+    .result .big { font-size:1.6rem; font-weight:600; }
+    .result p { margin:.4rem 0 0; color:var(--muted); }
+    .stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:.75rem; margin-top:1rem; }
+    .stat { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:.7rem .8rem; }
+    .stat span { display:block; font-size:.8rem; color:var(--muted); }
+    .stat strong { display:block; font-size:1.05rem; font-weight:600; overflow-wrap:anywhere; }
+    .schedule { margin-top:1.5rem; }
+    .schedule h2 { font-size:1.2rem; margin:0 0 .5rem; }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:.9rem; font-variant-numeric:tabular-nums; }
+    th, td { padding:.5rem .4rem; border-bottom:1px solid var(--border); text-align:right; }
+    th:first-child, td:first-child { text-align:left; }
+    th { color:var(--muted); font-weight:500; font-size:.8rem; }
+    .donate { color:var(--muted); margin-top:2rem; }
+    @media (max-width:520px) {
+      .row { grid-template-columns:1fr; }
+      .container { padding:1.5rem 1rem; }
+      table { font-size:.8rem; }
+      th, td { padding:.4rem .25rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <p class="back"><a href="../web-tools/">&larr; Back to Web Tools</a></p>
+    <h1>Loan Repayment Calculator</h1>
+    <p class="intro">Work out monthly repayments and the total interest on a loan. Nothing you type is sent to a server.</p>
+
+    <label for="amount">Loan amount (£)</label>
+    <input type="number" id="amount" min="0" step="100" value="200000">
+
+    <div class="row">
+      <div>
+        <label for="rate">Annual interest rate (%)</label>
+        <input type="number" id="rate" min="0" step="0.1" value="5">
+      </div>
+      <div>
+        <label for="extra">Extra monthly payment (optional, £)</label>
+        <input type="number" id="extra" min="0" step="10" value="0">
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="years">Term: years</label>
+        <input type="number" id="years" min="0" step="1" value="25">
+      </div>
+      <div>
+        <label for="months">Term: extra months</label>
+        <input type="number" id="months" min="0" step="1" value="0">
+      </div>
+    </div>
+
+    <div class="result" id="result" aria-live="polite"></div>
+
+    <section class="schedule" id="schedule-section" hidden>
+      <h2>Yearly summary</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Year</th><th>Paid in year</th><th>Interest in year</th><th>Balance at year end</th></tr>
+          </thead>
+          <tbody id="schedule"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="note">Figures are estimates for planning. Lenders may round differently or charge fees, so check your loan agreement. The calculator uses £, but the sums work the same in any currency.</p>
+    <p class="donate">
+      Found this useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      const amount = document.getElementById("amount");
+      const rate = document.getElementById("rate");
+      const years = document.getElementById("years");
+      const months = document.getElementById("months");
+      const extra = document.getElementById("extra");
+      const result = document.getElementById("result");
+      const section = document.getElementById("schedule-section");
+      const body = document.getElementById("schedule");
+
+      function val(el) {
+        const v = parseFloat(el.value);
+        return isFinite(v) && v > 0 ? v : 0;
+      }
+
+      function money(x) {
+        return "£" + x.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function duration(n) {
+        const y = Math.floor(n / 12);
+        const m = n % 12;
+        const parts = [];
+        if (y) parts.push(y + " year" + (y === 1 ? "" : "s"));
+        if (m) parts.push(m + " month" + (m === 1 ? "" : "s"));
+        return parts.join(" ") || "0 months";
+      }
+
+      // Month-by-month schedule. Rounding happens only when displayed.
+      function schedule(P, annualPct, n, E) {
+        const r = annualPct / 100 / 12;
+        const M = r === 0 ? P / n : P * r / (1 - Math.pow(1 + r, -n));
+        const rows = [];
+        let B = P, totalPaid = 0, totalInterest = 0, yearPaid = 0, yearInt = 0, month = 0;
+        while (B > 0 && month < n) {
+          month++;
+          const interest = B * r;
+          let pay = M + E;
+          if (month === n || B + interest <= pay) {
+            pay = B + interest;
+            B = 0;
+          } else {
+            B -= pay - interest;
+          }
+          yearPaid += pay;
+          yearInt += interest;
+          totalPaid += pay;
+          totalInterest += interest;
+          if (month % 12 === 0 || B === 0) {
+            rows.push({ year: Math.ceil(month / 12), paid: yearPaid, interest: yearInt, balance: B });
+            yearPaid = 0;
+            yearInt = 0;
+          }
+        }
+        return { M: M, months: month, totalPaid: totalPaid, totalInterest: totalInterest, rows: rows };
+      }
+
+      function stat(label, value) {
+        return '<div class="stat"><span>' + label + '</span><strong>' + value + '</strong></div>';
+      }
+
+      function update() {
+        const P = val(amount);
+        const R = val(rate);
+        const n = Math.floor(val(years)) * 12 + Math.floor(val(months));
+        const E = val(extra);
+
+        if (!P || !n) {
+          result.innerHTML = '<div class="big">Enter a loan amount and a term</div>';
+          section.hidden = true;
+          body.innerHTML = "";
+          return;
+        }
+
+        const base = schedule(P, R, n, 0);
+        const s = E > 0 ? schedule(P, R, n, E) : base;
+
+        let html =
+          '<div class="big">' + money(base.M) + ' a month</div>' +
+          '<p>Standard repayment over ' + duration(n) + ' at ' + R + '% a year.</p>' +
+          '<div class="stats">' +
+          stat("Total paid", money(base.totalPaid)) +
+          stat("Total interest", money(base.totalInterest)) +
+          stat("Monthly payment", money(base.M)) +
+          '</div>';
+
+        if (E > 0) {
+          const saved = n - s.months;
+          html +=
+            '<p style="margin-top:1.25rem">With an extra ' + money(E) + ' a month (' + money(base.M + E) + ' in total):</p>' +
+            '<div class="stats">' +
+            stat("Total paid", money(s.totalPaid)) +
+            stat("Total interest", money(s.totalInterest)) +
+            stat("Time to repay", duration(s.months)) +
+            '</div>' +
+            '<p>' + (saved > 0
+              ? 'Repaid ' + duration(saved) + ' sooner, saving ' + money(base.totalInterest - s.totalInterest) + ' in interest.'
+              : 'No change in the term.') + '</p>';
+        }
+
+        result.innerHTML = html;
+
+        body.innerHTML = s.rows.map(function (row) {
+          return '<tr><td>' + row.year + '</td><td>' + money(row.paid) + '</td><td>' +
+            money(row.interest) + '</td><td>' + money(row.balance) + '</td></tr>';
+        }).join("");
+        section.hidden = false;
+      }
+
+      [amount, rate, years, months, extra].forEach(function (el) {
+        el.addEventListener("input", update);
+      });
+
+      update();
+    })();
+  </script>
+</body>
+</html>
