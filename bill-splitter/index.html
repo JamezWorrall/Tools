@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bill Splitter</title>
+  <style>
+    :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --chip:#2a2a2d; }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:#000; color:var(--text); line-height:1.5; overflow-x:hidden; }
+    .container { max-width:760px; width:calc(100% - 2rem); margin:1.5rem auto; padding:2rem 1.25rem; background:var(--card); border:3px solid #4a4a4e; border-radius:16px; }
+    .back, .donate { font-size:.95rem; }
+    .back a, .donate a { color:var(--accent); }
+    h1 { font-size:1.8rem; margin:.4rem 0 .25rem; }
+    .intro, .note { color:var(--muted); margin:0 0 1.25rem; }
+    label { display:block; font-size:.9rem; color:var(--muted); margin:1rem 0 .3rem; }
+    label.check { display:flex; align-items:center; gap:.5rem; color:var(--text); font-size:1rem; margin:1rem 0 0; }
+    label.check input { width:1.1rem; height:1.1rem; accent-color:var(--accent); }
+    input[type=number], input[type=text], select { width:100%; min-width:0; padding:.7rem .9rem; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:10px; }
+    input:focus, select:focus { outline:2px solid var(--accent); outline-offset:1px; }
+    input:disabled { opacity:.55; }
+    .chips { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.5rem; }
+    .chip { font:inherit; font-size:.85rem; padding:.3rem .7rem; border-radius:999px; border:1px solid var(--border); background:var(--chip); color:var(--text); cursor:pointer; }
+    .chip.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .billnote { color:var(--muted); font-size:.85rem; margin:.4rem 0 0; }
+    .person { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,7rem) auto; gap:.5rem; margin-top:.5rem; }
+    .btn { font:inherit; font-size:.9rem; padding:.6rem 1rem; border-radius:10px; border:1px solid var(--border); background:var(--chip); color:var(--text); cursor:pointer; margin-top:.9rem; }
+    .btn.small { margin-top:0; padding:.6rem .75rem; }
+    .btn:disabled { opacity:.4; cursor:default; }
+    .result { margin-top:1.5rem; background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:1.1rem; }
+    .result .big { font-size:1.6rem; font-weight:600; }
+    .result p { margin:.4rem 0 0; color:var(--muted); }
+    .shares { list-style:none; margin:.9rem 0 0; padding:0; }
+    .share { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:.6rem 0; border-top:1px solid var(--border); min-width:0; }
+    .share .who { min-width:0; overflow-wrap:anywhere; }
+    .share small { display:block; color:var(--muted); }
+    .share .amt { font-weight:600; white-space:nowrap; }
+    .donate { color:var(--muted); margin-top:2rem; }
+    @media (max-width:520px) {
+      .container { padding:1.5rem 1rem; }
+      .person { grid-template-columns:minmax(0,1fr) auto; }
+      .person input[type=number] { grid-column:1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <p class="back"><a href="../web-tools/">&larr; Back to Web Tools</a></p>
+    <h1>Bill Splitter</h1>
+    <p class="intro">Split a bill between people, with tip. Nothing you type is sent to a server.</p>
+
+    <label for="bill">Bill total (£)</label>
+    <input type="number" id="bill" min="0" step="0.01" value="84.50" inputmode="decimal">
+    <p class="billnote" id="billNote" hidden>Not used in fixed-amounts mode: the amounts below make up the bill.</p>
+
+    <label class="check"><input type="checkbox" id="useTip" checked> Add tip</label>
+
+    <div id="tipBox">
+      <label for="tip">Tip (%)</label>
+      <input type="number" id="tip" min="0" step="0.5" value="12.5" inputmode="decimal">
+      <div class="chips" id="tipPresets">
+        <button type="button" class="chip" data-pct="0">0%</button>
+        <button type="button" class="chip" data-pct="10">10%</button>
+        <button type="button" class="chip" data-pct="12.5">12.5%</button>
+        <button type="button" class="chip" data-pct="15">15%</button>
+        <button type="button" class="chip" data-pct="20">20%</button>
+      </div>
+    </div>
+
+    <label for="mode">How to split</label>
+    <select id="mode">
+      <option value="equal">Equally</option>
+      <option value="uneven">Uneven shares</option>
+    </select>
+
+    <div id="equalBox">
+      <label for="people">Number of people</label>
+      <input type="number" id="people" min="1" max="50" step="1" value="2" inputmode="numeric">
+    </div>
+
+    <div id="unevenBox" hidden>
+      <label for="unevenType">Each person is entered as</label>
+      <select id="unevenType">
+        <option value="weights">Share weight (2 means twice as much as 1)</option>
+        <option value="amounts">Fixed amount before tip (£)</option>
+      </select>
+      <div id="rows"></div>
+      <button type="button" class="btn" id="addPerson">+ Add person</button>
+    </div>
+
+    <div class="result" id="result" aria-live="polite"></div>
+
+    <p class="note">Pennies are shared out so the parts always add up exactly to the total. The £ sign is only a label; the maths works in any currency with two decimal places.</p>
+    <footer class="donate">
+      Found this useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const billEl = $("bill"), useTipEl = $("useTip"), tipEl = $("tip"), tipBox = $("tipBox");
+      const tipChips = document.querySelectorAll("#tipPresets .chip");
+      const modeEl = $("mode"), equalBox = $("equalBox"), peopleEl = $("people");
+      const unevenBox = $("unevenBox"), unevenType = $("unevenType"), rowsEl = $("rows");
+      const addBtn = $("addPerson"), billNote = $("billNote"), resultEl = $("result");
+
+      // Uneven-share rows. value is kept as text, exactly as typed.
+      const state = [{ name: "", value: "1" }, { name: "", value: "1" }];
+
+      function num(v) { const n = Number(v); return isFinite(n) && n > 0 ? n : 0; }
+      function toPence(v) { return Math.round(num(v) * 100); }
+      function money(p) {
+        return "£" + (p / 100).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      function el(tag, cls, text) {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text !== undefined) e.textContent = text;
+        return e;
+      }
+      function equalCount() { return Math.min(50, Math.max(1, Math.floor(num(peopleEl.value)) || 1)); }
+
+      // Split an integer amount (pence) in proportion to weights so the parts sum exactly.
+      // Leftover pence are handed out one at a time to the largest remainders.
+      function allocate(total, weights) {
+        const n = weights.length;
+        const W = weights.reduce((a, b) => a + b, 0);
+        if (n === 0 || !(W > 0)) return weights.map(() => 0);
+        const exact = weights.map((w) => total * w / W);
+        const out = exact.map(Math.floor);
+        const order = exact.map((_, i) => i)
+          .sort((a, b) => (exact[b] - out[b]) - (exact[a] - out[a]));
+        let left = total - out.reduce((a, b) => a + b, 0);
+        for (let k = 0; left !== 0; k++) {
+          if (left > 0) { out[order[k % n]]++; left--; }
+          else { out[order[n - 1 - (k % n)]]--; left++; }
+        }
+        return out;
+      }
+
+      function tipPct() { return useTipEl.checked ? num(tipEl.value) : 0; }
+
+      function show(msg) {
+        resultEl.textContent = "";
+        resultEl.appendChild(el("p", "", msg));
+      }
+
+      function compute() {
+        const pct = tipPct();
+        const type = modeEl.value === "uneven" ? unevenType.value : "equal";
+        let billP, tipP, bills, tips;
+
+        if (type === "amounts") {
+          bills = state.map((s) => toPence(s.value));
+          billP = bills.reduce((a, b) => a + b, 0);
+          tipP = Math.round(billP * pct / 100);
+          tips = allocate(tipP, bills);
+        } else {
+          billP = toPence(billEl.value);
+          tipP = Math.round(billP * pct / 100);
+          let weights;
+          if (type === "weights") {
+            weights = state.map((s) => num(s.value));
+            if (!weights.some((w) => w > 0)) {
+              show("Enter at least one share above zero to see the split.");
+              return;
+            }
+          } else {
+            weights = Array.from({ length: equalCount() }, () => 1);
+          }
+          bills = allocate(billP, weights);
+          tips = allocate(tipP, weights);
+        }
+
+        const grand = billP + tipP;
+        resultEl.textContent = "";
+        resultEl.appendChild(el("div", "big", money(grand)));
+        const tipText = useTipEl.checked ? " (" + pct + "%)" : " (no tip)";
+        resultEl.appendChild(el("p", "",
+          (type === "amounts" ? "Items " : "Bill ") + money(billP) +
+          " + tip " + money(tipP) + tipText + ". Total to pay."));
+
+        const ul = el("ul", "shares");
+        for (let i = 0; i < bills.length; i++) {
+          const name = (type === "equal" ? "" : state[i].name.trim()) || ("Person " + (i + 1));
+          const li = el("li", "share");
+          const who = el("div", "who", name);
+          who.appendChild(el("small", "", "bill " + money(bills[i]) + " + tip " + money(tips[i])));
+          li.append(who, el("div", "amt", money(bills[i] + tips[i])));
+          ul.appendChild(li);
+        }
+        resultEl.appendChild(ul);
+      }
+
+      function syncBill() {
+        const amounts = modeEl.value === "uneven" && unevenType.value === "amounts";
+        billEl.disabled = amounts;
+        billNote.hidden = !amounts;
+      }
+
+      function renderRows() {
+        const amounts = unevenType.value === "amounts";
+        rowsEl.textContent = "";
+        state.forEach((s, i) => {
+          const row = el("div", "person");
+
+          const name = document.createElement("input");
+          name.type = "text";
+          name.maxLength = 40;
+          name.placeholder = "Name";
+          name.value = s.name;
+          name.setAttribute("aria-label", "Name of person " + (i + 1));
+          name.addEventListener("input", () => { s.name = name.value; compute(); });
+
+          const val = document.createElement("input");
+          val.type = "number";
+          val.min = "0";
+          val.step = amounts ? "0.01" : "any";
+          val.inputMode = "decimal";
+          val.placeholder = amounts ? "Amount (£)" : "Share";
+          val.value = s.value;
+          val.setAttribute("aria-label", (amounts ? "Amount for person " : "Share weight for person ") + (i + 1));
+          val.addEventListener("input", () => { s.value = val.value; compute(); });
+
+          const del = el("button", "btn small", "Remove");
+          del.type = "button";
+          del.disabled = state.length <= 1;
+          del.addEventListener("click", () => {
+            state.splice(i, 1);
+            renderRows();
+            compute();
+          });
+
+          row.append(name, val, del);
+          rowsEl.appendChild(row);
+        });
+      }
+
+      modeEl.addEventListener("change", () => {
+        equalBox.hidden = modeEl.value !== "equal";
+        unevenBox.hidden = modeEl.value !== "uneven";
+        syncBill();
+        compute();
+      });
+
+      unevenType.addEventListener("change", () => {
+        state.forEach((s) => { s.value = unevenType.value === "weights" ? "1" : ""; });
+        renderRows();
+        syncBill();
+        compute();
+      });
+
+      addBtn.addEventListener("click", () => {
+        if (state.length >= 50) return;
+        state.push({ name: "", value: unevenType.value === "weights" ? "1" : "" });
+        renderRows();
+        compute();
+        const inputs = rowsEl.lastChild.querySelectorAll("input");
+        if (inputs[0]) inputs[0].focus();
+      });
+
+      useTipEl.addEventListener("change", () => {
+        tipBox.hidden = !useTipEl.checked;
+        compute();
+      });
+
+      function syncChips() {
+        const v = num(tipEl.value);
+        tipChips.forEach((b) => b.classList.toggle("active", Number(b.dataset.pct) === v));
+      }
+      tipChips.forEach((b) => b.addEventListener("click", () => {
+        tipEl.value = b.dataset.pct;
+        syncChips();
+        compute();
+      }));
+      tipEl.addEventListener("input", () => { syncChips(); compute(); });
+
+      billEl.addEventListener("input", compute);
+      peopleEl.addEventListener("input", compute);
+
+      syncChips();
+      renderRows();
+      syncBill();
+      compute();
+    })();
+  </script>
+</body>
+</html>
