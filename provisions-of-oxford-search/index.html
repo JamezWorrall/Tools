@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Search the Provisions of Oxford (1258)</title>
+  <style>
+    :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --mark:#6b5a12; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:#000; color:var(--text); line-height:1.6; }
+    .container { max-width:760px; width:calc(100% - 2rem); margin:1.5rem auto; padding:2rem 1.25rem; background:var(--card); border:3px solid #4a4a4e; border-radius:16px; }
+    .back, .donate { font-size:.95rem; }
+    .back a, .donate a { color:var(--accent); }
+    h1 { font-size:1.8rem; margin:.4rem 0 .25rem; }
+    .intro, .note, .count { color:var(--muted); margin:0 0 1rem; }
+    input[type=search] { width:100%; padding:.8rem 1rem; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:10px; }
+    input[type=search]:focus { outline:2px solid var(--accent); outline-offset:1px; }
+    .result { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:.9rem 1rem; margin:.7rem 0; }
+    .result .label { font-size:.8rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+    .result p { margin:.3rem 0 0; }
+    mark { background:var(--mark); color:inherit; border-radius:3px; padding:0 2px; }
+    details { margin-top:1.5rem; }
+    summary { cursor:pointer; font-weight:600; padding:.5rem 0; }
+    .clause { margin:0 0 1rem; }
+    .clause b { color:var(--accent); font-weight:600; }
+    .donate { color:var(--muted); margin-top:2rem; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <p class="back"><a href="../library/">&larr; Back to Library</a></p>
+    <h1>Provisions of Oxford, 1258</h1>
+    <p class="intro">The reform scheme that the barons forced on Henry III at Oxford in 1258. It limited the king's power through a council of fifteen, three parliaments a year, and a set of reforms to the justices, sheriffs and exchequer. It was annulled in 1264, but it marked a turning point in the growth of parliament. Search by word or phrase. Partial words are found too.</p>
+
+    <input type="search" id="q" placeholder="Try: parliament, sheriff, justiciar, council, castles" autocomplete="off">
+    <p class="count" id="count"></p>
+    <div id="results"></div>
+
+    <details>
+      <summary>Full text of the Provisions</summary>
+      <div id="full"></div>
+    </details>
+
+    <p class="note">English translation from The History of England (thehistoryofengland.co.uk), which bases its text on 19th and early 20th century editions. The square-bracketed names and notes are the site's own additions. The licence on that site is not stated, so check it before reusing this text.</p>
+    <p class="donate">
+      Found this useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
+    </p>
+  </main>
+
+  <script>
+    const PROVISIONS = [
+      ["Local knights", "It has been provided that from each county there shall be elected four discreet and lawful knights who, on every day that the county is held [i.e. the county court], shall assemble to hear all complaints touching any wrongs and injuries inflicted on any persons by sheriffs, bailiffs, or any other men, and to make the attachments that pertain to the said complaints until the first arrival of the chief justiciar in those parts: so that they shall take from the plaintiff adequate pledges for his prosecution, and from the defendant for his coming and standing trial before the said justiciar on his first arrival; and that the four knights aforesaid shall have all the said complaints enrolled, together with their attachments, in proper order and sequence — namely, for each hundred separately and by itself — so that the said justiciar, on his first arrival, can hear and settle the aforesaid complaints singly from each hundred. And they shall inform the sheriff that they are summoning all his hundredmen and bailiffs before the said justiciar on his next arrival, for a day and a place which he will make known to them: so that every hundredman shall cause all plaintiffs and defendants of his bailiwick to come in succession, according to what the aforesaid justiciar shall bring to trial from the aforesaid hundred; also as many men and such men — both knights and other free and lawful men — as may be required for best proving the truth of the matter, in such a way that all are not troubled at one and the same time; rather let as many come as can be tried and concluded in one day."],
+      ["Exemption from juries", "Also it is provided that no knight of the aforesaid counties, by virtue of an assurance that he is not to be placed on juries or assizes, shall be excused by a charter of the lord king or be exempt from this provision thus made for the common good of the whole kingdom."],
+      ["Chosen for the king", "The lord bishop of London [Fulk Basset]; the lord bishop elect of Winchester [Aymer de Lusignan]; the lord Henry, son of the king of Germany; the lord John, earl de Warenne; the lord Guy de Lusignan; the lord William de Valence; the lord John, earl of Warwick; the lord John Mansel; Brother John of Darlington; the abbot of Westminster; the lord Henry of Hengham."],
+      ["Chosen for the barons", "The lord bishop of Worcester [Walter de Cantilupe]; the lord Simon, earl of Leicester; the lord Richard, earl of Gloucester; the lord Humphrey, earl of Hereford [Humphrey de Bohun]; the lord Roger Marshal; the lord Roger de Mortimer; the lord John Fitz-Geoffrey; the lord Hugh Bigod; the lord Richard de Gray; the lord William Bardulf; the lord Peter de Montfort; the lord Hugh Despenser. And if it should happen that of necessity any one of these cannot be present, the rest of them shall elect whom they please in place of the absentee, namely, another person needful for carrying on that business."],
+      ["Oath of the community", "We make known to all people that we have sworn on the holy gospels and are held together by this oath, and promise in good faith, that each one of us and all of us together will help each other, both ourselves and those belonging to us against all people, doing right and taking nothing that we cannot take without doing wrong, saving faith to the king and crown. And we promise on the same oath that none of us will ever take anything of land or movables whereby this oath can be disturbed or in any way impaired. And if any one so acts contrary to this, we will hold him as a mortal enemy."],
+      ["Oath of the twenty-four", "Each one swore on the holy gospels that he for the glory of God and in loyalty to the king and for the benefit of the kingdom will obtain and treat with the aforesaid sworn persons upon the reform and improvement of the condition of the kingdom, and that he will not fail for gift or promise, for love or hatred, for fear of any one, for gain or loss, loyalty to act according to the tenor of the letter that the king has given on this and his son likewise."],
+      ["Oath of the chief justiciar", "He swears he will well and loyally according to his power do what belongs to the justiciar's office of dispensing justice to all men and for the profit of the king and the kingdom, in accordance with the provision made and to be made by the twenty-four, and by the king's council and the magnates of the land, who will swear to help and support him in these things."],
+      ["Oath of the chancellor", "That he will not seal any writ except a writ of course without the order of the king and of the councillors who are present. Nor will he seal a gift of great wardship or of a large sum of money or of escheats without the assent of the full council or of the greater part of it. And that he will not seal anything that is contrary to what has been and will be ordained by the twenty-four or by the greater part of them. And that he will not take any reward otherwise than is agreed for others. And he will be given a companion in the way that the council will provide."],
+      ["Oath of the castle wardens", "That they will keep the king's castles loyally and in good faith for the use of the king and his heirs. And that they will give them up to the king or his heirs and to no other and through his council and in no other way, that is to say, through men of standing in the land elected to the council or through the greater part of them. And this form above written is to last full twelve years. And henceforth they shall not be prevented by this establishment and this oath from being able to give them up freely to the king or his heirs."],
+      ["Men sworn to the king's council", "The Archbishop of Canterbury, the bishop of Worcester, the earl of Leicester, the earl of Gloucester, the earl Marshal, Peter of Savoy, the count of Aumale, the earl of Warwick, the earl of Hereford, John Mansel, John Fitz-Geoffrey, Peter de Montfort, Richard de Gray, Roger Mortimer, James Audley."],
+      ["Choosing the council", "The twelve on the king's side have chosen from the twelve on the side of the community the earl Roger Marshal and Hugh Bigod. And the party of the community has chosen from the twelve who are on the side of the king the earl of Warwick and John Mansel. And these four have power to elect the council of the king; and when they have made the election, they shall designate those to the twenty-four. And that shall hold on which the majority of these four agree."],
+      ["Twelve for the parliaments", "These are the twelve who have been elected by the barons, on behalf of the whole community of the land, to consider common needs along with the king's council at the three annual parliaments: the lord bishop of London, the earl of Winchester, the earl of Hereford, Philip Basset, John de Balliol, John de Verdun, John de Grey, Roger de Sumery, Roger de Mohaut, Hugh Despencer, Thomas de Gresley, Giles d'Argentein."],
+      ["Twenty-four for aid", "These are the twenty-four appointed by the community to consider aid for the king: the bishop of Worcester, the bishop of London, the bishop of Salisbury, the earl of Leicester, the earl of Gloucester, the earl Marshal, Peter of Savoy, the earl of Hereford, the count of Aumale, the earl of Winchester, the earl of Oxford, John Fitz-Geoffrey, John de Grey, John de Balliol, Roger Mortimer, Roger de Sumery, Roger de Mohaut, Peter de Montfort, Thomas de Gresley, Fulk of Kerdiston, Giles d'Argentein, John Kyriel, Philip of Basset, Giles of Erdington. And if any one of these cannot or will not be present, those who are present shall have power to elect another in his place."],
+      ["Holy Church", "It should be remembered that the state of Holy Church is to be amended by the twenty-four chosen to reform the state of the kingdom of England — at what time and place they think best, according to the powers that they hold by writ of the king of England."],
+      ["Chief justice", "Furthermore that a chief justice — or two — shall be appointed; also what power he shall have; and that he shall be for only one year, so that at the end of the year he shall render account of his term before the king and the royal council and before the man who is to follow him."],
+      ["Treasurer and exchequer", "The same with regard to the treasurer; so that he shall render account at the end of the year. And according to the ordinance of the said twenty-four, other good men are to be appointed to the exchequer, whither all the issues of the land are to come, and not elsewhere. And let that be amended which seems in need of amendment."],
+      ["Chancellor", "The same with regard to the chancellor; so that he shall render account of his term at the end of the year, and that merely by the king's will he shall seal nothing out of course, but shall do so by the council that surrounds the king."],
+      ["Justices and bailiffs", "The chief justice has power to redress the misdeeds of all other justices, of bailiffs, of earls, of barons, and of all other people, according to the rightful law of the land. And writs are to be pleaded according to the law of the land in the proper places. And the justices shall accept nothing unless it is a present of bread and wine and like things: namely, such meat and drink as have been customarily brought for the day to the tables of the chief men. And this same regulation shall be understood for all the king's councillors and all his bailiffs. And no bailiff, by virtue of his office or of some plea, shall take any fee, either by his own hand or in any manner through another person. And if he is convicted, let him be punished; likewise the man who gives. And the king, if it is suitable, shall give fees to his justices and to his people who serve him, so that they shall have no need of taking anything from others."],
+      ["Sheriffs", "As sheriffs there shall be appointed loyal persons, good men who are landholders; so that in each county there shall be as sheriff a feudal tenant of the same county, who shall well, loyally, and justly treat the people of the county. And he shall take no fee; that he shall be sheriff for no more than a year in all; that during the year he shall render his accounts at the exchequer and be responsible for his term; that the king, from the royal income, shall make allowance to him in proportion to his receipts, so that he may rightly keep the county; and that he shall take no fees, neither he nor his bailiffs. And if they are convicted, let them be punished. It should be remembered that, with regard to the Jewry and the wardens of the Jewry, such reforms are to be established as shall carry out the oath in this respect."],
+      ["Escheators", "Good escheators are to be appointed. And they shall take nothing from goods of deceased persons whose lands ought to be in the king's hands; but that, if a debt is owing to him, the escheators shall have free administration of the goods until they have carried out the king's wishes — and this according to the provision in the charter of liberties. Also inquiry shall be made concerning the misdeeds committed there by escheators, and that redress shall be made for such. Nor shall tallage or anything else be taken, except as it should be according to the charter of liberties. The charter of liberties is to be strictly observed."],
+      ["Exchange of London", "It should be remembered to establish reforms touching the exchange of London; also touching the city of London and all the other cities of the king, which have been brought to shame and ruin by tallages and other oppressions."],
+      ["Household of the king and queen", "It should be remembered to reform the household of the king and queen."],
+      ["Parliaments", "It should be remembered that the twenty-four have ordained that there are to be three parliaments a year: the first on the octave of St. Michael, the second on the morrow of Candlemas, and the third on the first day of June, that is to say, three weeks before St. John [this means 6th October, 3rd February and 3rd June]. To these three parliaments the chosen councillors of the king shall come, even if they are not summoned, in order to examine the state of the kingdom and to consider the common needs of the kingdom and likewise of the king; and by the king's command also at other times, whenever it is necessary. So too it should be remembered that the community is to elect twelve good men, who shall come to the three parliaments and at other times, when there is need and when the king and his council summon them to consider the affairs of the king and the kingdom. And the community shall hold as established whatever these twelve shall do — and this is to reduce the cost to the community. Fifteen are to be named by these four men — that is to say, by the earl Marshal, the earl of Warwick, Hugh le Bigot, and John Mansel — who have been elected by the twenty-four to name the aforesaid fifteen, who are to form the king's council. And they are to be confirmed by the aforesaid twenty-four, or by the majority of those men. And they shall have the power of advising the king in good faith concerning the government of the kingdom and concerning all matters that pertain to the king or the kingdom; and of amending and redressing everything that they shall consider in need of amendment or redress. And [they shall have authority] over the chief justice and over all other people. And if they cannot all be present, that shall be firm and established which the majority of them shall enact."],
+      ["Principal castles", "Robert de Neville: Bamburgh, Newcastle upon Tyne. Gilbert de Grant: Scarborough. William de Bardolf: Nottingham. Ralph Basset of Sapcote: Northampton. Hugh Bigod: Tower of London. Richard de Grey: Dover. Nicholas de Moels: Rochester, Canterbury, Winchester. Roger de Samford: Porchester. Stephen Longsepee: Corfe. Matthew de Bexil: Gloucester. Henry de Tracy: Exeter. Richard de Rochele: Haldesham. John de Grey: Hereford. Roger Walerand: Salisbury. Hugh Despencer: Horston. Peter de Montfort: Bridgewater. The earl of Warwick: Devizes. John son of Bernard: Oxford."]
+    ];
+
+    (function () {
+      const input = document.getElementById("q");
+      const results = document.getElementById("results");
+      const count = document.getElementById("count");
+      const full = document.getElementById("full");
+
+      function esc(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      function terms(q) {
+        return q.toLowerCase().match(/[a-z0-9]+/g) || [];
+      }
+
+      // Every word typed must appear in the section (partial words count).
+      function matches(text, ts) {
+        const t = text.toLowerCase();
+        return ts.every((w) => t.includes(w));
+      }
+
+      function highlight(text, ts) {
+        return esc(text).replace(/[A-Za-z0-9]+/g, (w) => {
+          const lw = w.toLowerCase();
+          return ts.some((t) => lw.includes(t)) ? "<mark>" + w + "</mark>" : w;
+        });
+      }
+
+      function snippet(text, ts) {
+        const lower = text.toLowerCase();
+        let first = -1;
+        for (const t of ts) {
+          const i = lower.indexOf(t);
+          if (i !== -1 && (first === -1 || i < first)) first = i;
+        }
+        if (first === -1 || text.length <= 320) return text;
+        const start = Math.max(0, first - 120);
+        const end = Math.min(text.length, first + 200);
+        return (start > 0 ? "..." : "") + text.slice(start, end) + (end < text.length ? "..." : "");
+      }
+
+      function render() {
+        const ts = terms(input.value);
+        if (!ts.length) {
+          results.innerHTML = "";
+          count.textContent = "";
+          return;
+        }
+        const hits = PROVISIONS.filter(([, text]) => matches(text, ts));
+        count.textContent = hits.length
+          ? "Showing " + hits.length + " matching section" + (hits.length === 1 ? "" : "s") + " of " + PROVISIONS.length
+          : "No matches. Try a shorter word or check the spelling.";
+        results.innerHTML = hits.map(([label, text]) =>
+          '<div class="result"><div class="label">' + esc(label) + '</div><p>' + highlight(snippet(text, ts), ts) + '</p></div>'
+        ).join("");
+      }
+
+      full.innerHTML = PROVISIONS.map(([label, text]) =>
+        '<p class="clause"><b>' + esc(label) + '.</b> ' + esc(text) + '</p>'
+      ).join("");
+
+      input.addEventListener("input", render);
+    })();
+  </script>
+</body>
+</html>
