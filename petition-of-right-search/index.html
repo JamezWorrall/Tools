@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Search the Petition of Right (1628)</title>
+  <style>
+    :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --mark:#6b5a12; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:#000; color:var(--text); line-height:1.6; }
+    .container { max-width:760px; width:calc(100% - 2rem); margin:1.5rem auto; padding:2rem 1.25rem; background:var(--card); border:3px solid #4a4a4e; border-radius:16px; }
+    .back, .donate { font-size:.95rem; }
+    .back a, .donate a { color:var(--accent); }
+    h1 { font-size:1.8rem; margin:.4rem 0 .25rem; }
+    .intro, .note, .count { color:var(--muted); margin:0 0 1rem; }
+    input[type=search] { width:100%; padding:.8rem 1rem; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:10px; }
+    input[type=search]:focus { outline:2px solid var(--accent); outline-offset:1px; }
+    .result { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:.9rem 1rem; margin:.7rem 0; }
+    .result .label { font-size:.8rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+    .result p { margin:.3rem 0 0; }
+    mark { background:var(--mark); color:inherit; border-radius:3px; padding:0 2px; }
+    details { margin-top:1.5rem; }
+    summary { cursor:pointer; font-weight:600; padding:.5rem 0; }
+    .clause { margin:0 0 1rem; }
+    .clause b { color:var(--accent); font-weight:600; }
+    .donate { color:var(--muted); margin-top:2rem; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <p class="back"><a href="../library/">&larr; Back to Library</a></p>
+    <h1>Petition of Right, 1628</h1>
+    <p class="intro">The petition Parliament presented to Charles I, setting out the subject's rights against taxation without consent, imprisonment without cause, and martial law in peacetime. Charles gave his assent in June 1628. Search by word or phrase. Partial words are found too.</p>
+
+    <input type="search" id="q" placeholder="Try: loan, habeas, martial, soldiers, tallage" autocomplete="off">
+    <p class="count" id="count"></p>
+    <div id="results"></div>
+
+    <details>
+      <summary>Full text of the Petition</summary>
+      <div id="full"></div>
+    </details>
+
+    <p class="note">Text from the Petition of Right transcription at archive.csac.history.wisc.edu. The 1628 text is public domain. The licence on that transcription is not stated, so check it before reusing the transcription itself.</p>
+    <p class="donate">
+      Found this useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
+    </p>
+  </main>
+
+  <script>
+    const PETITION = [
+      ["Opening", "The Petition exhibited to his Majesty by the Lords Spiritual and Temporal, and Commons, in this present Parliament assembled, concerning divers Rights and Liberties of the Subjects, with the King's Majesty's royal answer thereunto in full Parliament. To the King's Most Excellent Majesty, Humbly show unto our Sovereign Lord the King, the Lords Spiritual and Temporal, and Commons in Parliament assembles, that whereas it is declared and enacted by a statute made in the time of the reign of King Edward I, commonly called Statutum de Tallagio non Concedendo, that no tallage or aid shall be laid or levied by the king or his heirs in this realm, without the good will and assent of the archbishops, bishops, earls, barons, knights, burgesses, and other the freemen of the commonalty of this realm; and by authority of parliament holden in the five-and-twentieth year of the reign of King Edward III, it is declared and enacted, that from thenceforth no person should be compelled to make any loans to the king against his will, because such loans were against reason and the franchise of the land; and by other laws of this realm it is provided, that none should be charged by any charge or imposition called a benevolence, nor by such like charge; by which statutes before mentioned, and other the good laws and statutes of this realm, your subjects have inherited this freedom, that they should not be compelled to contribute to any tax, tallage, aid, or other like charge not set by common consent, in parliament."],
+      ["Section II", "Yet nevertheless of late divers commissions directed to sundry commissioners in several counties, with instructions, have issued; by means whereof your people have been in divers places assembled, and required to lend certain sums of money unto your Majesty, and many of them, upon their refusal so to do, have had an oath administered unto them not warrantable by the laws or statutes of this realm, and have been constrained to become bound and make appearance and give utterance before your Privy Council and in other places, and others of them have been therefore imprisoned, confined, and sundry other ways molested and disquieted; and divers other charges have been laid and levied upon your people in several counties by lord lieutenants, deputy lieutenants, commissioners for musters, justices of peace and others, by command or direction from your Majesty, or your Privy Council, against the laws and free custom of the realm."],
+      ["Section III", "And whereas also by the statute called 'The Great Charter of the Liberties of England,' it is declared and enacted, that no freeman may be taken or imprisoned or be disseized of his freehold or liberties, or his free customs, or be outlawed or exiled, or in any manner destroyed, but by the lawful judgment of his peers, or by the law of the land."],
+      ["Section IV", "And in the eight-and-twentieth year of the reign of King Edward III, it was declared and enacted by authority of parliament, that no man, of what estate or condition that he be, should be put out of his land or tenements, nor taken, nor imprisoned, nor disinherited nor put to death without being brought to answer by due process of law."],
+      ["Section V", "Nevertheless, against the tenor of the said statutes, and other the good laws and statutes of your realm to that end provided, divers of your subjects have of late been imprisoned without any cause showed; and when for their deliverance they were brought before your justices by your Majesty's writs of habeas corpus, there to undergo and receive as the court should order, and their keepers commanded to certify the causes of their detainer, no cause was certified, but that they were detained by your Majesty's special command, signified by the lords of your Privy Council, and yet were returned back to several prisons, without being charged with anything to which they might make answer according to the law."],
+      ["Section VI", "And whereas of late great companies of soldiers and mariners have been dispersed into divers counties of the realm, and the inhabitants against their wills have been compelled to receive them into their houses, and there to suffer them to sojourn against the laws and customs of this realm, and to the great grievance and vexation of the people."],
+      ["Section VII", "And whereas also by authority of parliament, in the five-and-twentieth year of the reign of King Edward III, it is declared and enacted, that no man shall be forejudged of life or limb against the form of the Great Charter and the law of the land; and by the said Great Charter and other the laws and statutes of this your realm, no man ought to be adjudged to death but by the laws established in this your realm, either by the customs of the same realm, or by acts of parliament: and whereas no offender of what kind soever is exempted from the proceedings to be used, and punishments to be inflicted by the laws and statutes of this your realm; nevertheless of late time divers commissions under your Majesty's great seal have issued forth, by which certain persons have been assigned and appointed commissioners with power and authority to proceed within the land, according to the justice of martial law, against such soldiers or mariners, or other dissolute persons joining with them, as should commit any murder, robbery, felony, mutiny, or other outrage or misdemeanor whatsoever, and by such summary course and order as is agreeable to martial law, and is used in armies in time of war, to proceed to the trial and condemnation of such offenders, and them to cause to be executed and put to death according to the law martial."],
+      ["Section VIII", "By pretext whereof some of your Majesty's subjects have been by some of the said commissioners put to death, when and where, if by the laws and statutes of the land they had deserved death, by the same laws and statutes also they might, and by no other ought to have been judged and executed."],
+      ["Section IX", "And also sundry grievous offenders, by color thereof claiming an exemption, have escaped the punishments due to them by the laws and statutes of this your realm, by reason that divers of your officers and ministers of justice have unjustly refused or forborne to proceed against such offenders according to the same laws and statutes, upon pretense that the said offenders were punishable only by martial law, and by authority of such commissions as aforesaid; which commissions, and all other of like nature, are wholly and directly contrary to the said laws and statutes of this your realm."],
+      ["Section X", "They do therefore humbly pray your most excellent Majesty, that no man hereafter be compelled to make or yield any gift, loan, benevolence, tax, or such like charge, without common consent by act of parliament; and that none be called to make answer, or take such oath, or to give attendance, or be confined, or otherwise molested or disquieted concerning the same or for refusal thereof; and that no freeman, in any such manner as is before mentioned, be imprisoned or detained; and that your Majesty would be pleased to remove the said soldiers and mariners, and that your people may not be so burdened in time to come; and that the aforesaid commissions, for proceeding by martial law, may be revoked and annulled; and that hereafter no commissions of like nature may issue forth to any person or persons whatsoever to be executed as aforesaid, lest by color of them any of your Majesty's subjects be destroyed or put to death contrary to the laws and franchise of the land."],
+      ["Section XI", "All which they most humbly pray of your most excellent Majesty as their rights and liberties, according to the laws and statutes of this realm; and that your Majesty would also vouchsafe to declare, that the awards, doings, and proceedings, to the prejudice of your people in any of the premises, shall not be drawn hereafter into consequence or example; and that your Majesty would be also graciously pleased, for the further comfort and safety of your people, to declare your royal will and pleasure, that in the things aforesaid all your officers and ministers shall serve you according to the laws and statutes of this realm, as they tender the honor of your Majesty, and the prosperity of this kingdom."]
+    ];
+
+    (function () {
+      const input = document.getElementById("q");
+      const results = document.getElementById("results");
+      const count = document.getElementById("count");
+      const full = document.getElementById("full");
+
+      function esc(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      function terms(q) {
+        return q.toLowerCase().match(/[a-z0-9]+/g) || [];
+      }
+
+      // Every word typed must appear in the section (partial words count).
+      function matches(text, ts) {
+        const t = text.toLowerCase();
+        return ts.every((w) => t.includes(w));
+      }
+
+      function highlight(text, ts) {
+        return esc(text).replace(/[A-Za-z0-9]+/g, (w) => {
+          const lw = w.toLowerCase();
+          return ts.some((t) => lw.includes(t)) ? "<mark>" + w + "</mark>" : w;
+        });
+      }
+
+      function snippet(text, ts) {
+        const lower = text.toLowerCase();
+        let first = -1;
+        for (const t of ts) {
+          const i = lower.indexOf(t);
+          if (i !== -1 && (first === -1 || i < first)) first = i;
+        }
+        if (first === -1 || text.length <= 320) return text;
+        const start = Math.max(0, first - 120);
+        const end = Math.min(text.length, first + 200);
+        return (start > 0 ? "..." : "") + text.slice(start, end) + (end < text.length ? "..." : "");
+      }
+
+      function render() {
+        const ts = terms(input.value);
+        if (!ts.length) {
+          results.innerHTML = "";
+          count.textContent = "";
+          return;
+        }
+        const hits = PETITION.filter(([, text]) => matches(text, ts));
+        count.textContent = hits.length
+          ? "Showing " + hits.length + " matching section" + (hits.length === 1 ? "" : "s") + " of " + PETITION.length
+          : "No matches. Try a shorter word or check the spelling.";
+        results.innerHTML = hits.map(([label, text]) =>
+          '<div class="result"><div class="label">' + esc(label) + '</div><p>' + highlight(snippet(text, ts), ts) + '</p></div>'
+        ).join("");
+      }
+
+      full.innerHTML = PETITION.map(([label, text]) =>
+        '<p class="clause"><b>' + esc(label) + '.</b> ' + esc(text) + '</p>'
+      ).join("");
+
+      input.addEventListener("input", render);
+    })();
+  </script>
+</body>
+</html>
