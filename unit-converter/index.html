@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unit Converter</title>
+  <style>
+    :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --chip:#2a2a2d; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:#000; color:var(--text); line-height:1.5; }
+    .container { max-width:760px; width:calc(100% - 2rem); margin:1.5rem auto; padding:2rem 1.25rem; background:var(--card); border:3px solid #4a4a4e; border-radius:16px; }
+    .back, .donate { font-size:.95rem; }
+    .back a, .donate a, .source a { color:var(--accent); }
+    h1 { font-size:1.8rem; margin:.4rem 0 .25rem; }
+    .intro, .note { color:var(--muted); margin:0 0 1.25rem; }
+    .note { font-size:.95rem; margin-top:1.5rem; }
+    label { display:block; font-size:.9rem; color:var(--muted); margin:1rem 0 .3rem; }
+    input[type=text], select { width:100%; padding:.7rem .9rem; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:10px; }
+    input[type=text]:focus, select:focus, .swap:focus { outline:2px solid var(--accent); outline-offset:1px; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+    .swap { display:block; margin:1.1rem auto 0; font:inherit; font-size:.9rem; padding:.45rem 1.1rem; border-radius:999px; border:1px solid var(--border); background:var(--chip); color:var(--text); cursor:pointer; }
+    .result { margin-top:1.5rem; background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:1.1rem; }
+    .result .big { font-size:1.6rem; font-weight:600; overflow-wrap:anywhere; }
+    .result p { margin:.4rem 0 0; color:var(--muted); }
+    .donate { color:var(--muted); margin-top:2rem; }
+    @media (max-width:520px) { .row { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <p class="back"><a href="../web-tools/">&larr; Back to Web Tools</a></p>
+    <h1>Unit Converter</h1>
+    <p class="intro">Convert between common units of length, weight, volume, temperature, speed and area. Nothing you type is sent to a server.</p>
+
+    <label for="cat">Category</label>
+    <select id="cat"></select>
+
+    <div class="row">
+      <div>
+        <label for="fromVal">From</label>
+        <input type="text" id="fromVal" inputmode="decimal" autocomplete="off" value="1">
+      </div>
+      <div>
+        <label for="fromUnit">Unit</label>
+        <select id="fromUnit"></select>
+      </div>
+    </div>
+
+    <button type="button" class="swap" id="swap">Swap units</button>
+
+    <div class="row">
+      <div>
+        <label for="toVal">To</label>
+        <input type="text" id="toVal" inputmode="decimal" autocomplete="off">
+      </div>
+      <div>
+        <label for="toUnit">Unit</label>
+        <select id="toUnit"></select>
+      </div>
+    </div>
+
+    <div class="result" id="result" aria-live="polite"></div>
+
+    <p class="note">Results are rounded to 6 significant figures. US and UK volume units differ: the US pint, gallon and fluid ounce are smaller than the UK ones. Teaspoon, tablespoon and cup are US measures.</p>
+    <p class="donate">
+      Found this useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      function lin(sym, name, f) { return { sym: sym, name: name, f: f }; }
+      function temp(sym, name, toK, fromK) { return { sym: sym, name: name, toK: toK, fromK: fromK }; }
+
+      const CATS = {
+        length: { name: "Length", units: [
+          { id: "mm", ...lin("mm", "Millimetre (mm)", 0.001) },
+          { id: "cm", ...lin("cm", "Centimetre (cm)", 0.01) },
+          { id: "m", ...lin("m", "Metre (m)", 1) },
+          { id: "km", ...lin("km", "Kilometre (km)", 1000) },
+          { id: "in", ...lin("in", "Inch (in)", 0.0254) },
+          { id: "ft", ...lin("ft", "Foot (ft)", 0.3048) },
+          { id: "yd", ...lin("yd", "Yard (yd)", 0.9144) },
+          { id: "mi", ...lin("mi", "Mile (mi)", 1609.344) }
+        ] },
+        mass: { name: "Mass / weight", units: [
+          { id: "mg", ...lin("mg", "Milligram (mg)", 1e-6) },
+          { id: "g", ...lin("g", "Gram (g)", 0.001) },
+          { id: "kg", ...lin("kg", "Kilogram (kg)", 1) },
+          { id: "tonne", ...lin("t", "Tonne (t)", 1000) },
+          { id: "oz", ...lin("oz", "Ounce (oz)", 0.028349523125) },
+          { id: "lb", ...lin("lb", "Pound (lb)", 0.45359237) },
+          { id: "stone", ...lin("st", "Stone (st)", 6.35029318) }
+        ] },
+        volume: { name: "Volume", units: [
+          { id: "ml", ...lin("ml", "Millilitre (ml)", 0.001) },
+          { id: "l", ...lin("l", "Litre (l)", 1) },
+          { id: "tsp", ...lin("tsp", "Teaspoon (tsp, US)", 0.00492892159375) },
+          { id: "tbsp", ...lin("tbsp", "Tablespoon (tbsp, US)", 0.01478676478125) },
+          { id: "floz", ...lin("fl oz", "Fluid ounce (fl oz, US)", 0.0295735295625) },
+          { id: "cup", ...lin("cup", "Cup (US)", 0.2365882365) },
+          { id: "pintUS", ...lin("US pt", "Pint (US)", 0.473176473) },
+          { id: "pintUK", ...lin("UK pt", "Pint (UK)", 0.56826125) },
+          { id: "gallonUS", ...lin("US gal", "Gallon (US)", 3.785411784) },
+          { id: "gallonUK", ...lin("UK gal", "Gallon (UK)", 4.54609) }
+        ] },
+        temperature: { name: "Temperature", offset: true, units: [
+          temp("°C", "Celsius (°C)", function (v) { return v + 273.15; }, function (k) { return k - 273.15; }),
+          temp("°F", "Fahrenheit (°F)", function (v) { return (v + 459.67) * 5 / 9; }, function (k) { return k * 9 / 5 - 459.67; }),
+          temp("K", "Kelvin (K)", function (v) { return v; }, function (k) { return k; })
+        ].map(function (u, i) { return { id: ["C", "F", "K"][i], ...u }; }) },
+        speed: { name: "Speed", units: [
+          { id: "ms", ...lin("m/s", "Metre per second (m/s)", 1) },
+          { id: "kmh", ...lin("km/h", "Kilometre per hour (km/h)", 1 / 3.6) },
+          { id: "mph", ...lin("mph", "Mile per hour (mph)", 0.44704) },
+          { id: "knot", ...lin("kn", "Knot (kn)", 1852 / 3600) }
+        ] },
+        area: { name: "Area", units: [
+          { id: "m2", ...lin("m²", "Square metre (m²)", 1) },
+          { id: "km2", ...lin("km²", "Square kilometre (km²)", 1e6) },
+          { id: "ft2", ...lin("ft²", "Square foot (ft²)", 0.09290304) },
+          { id: "acre", ...lin("acre", "Acre", 4046.8564224) },
+          { id: "hectare", ...lin("ha", "Hectare (ha)", 10000) }
+        ] }
+      };
+
+      const catSel = document.getElementById("cat");
+      const fromVal = document.getElementById("fromVal");
+      const toVal = document.getElementById("toVal");
+      const fromUnit = document.getElementById("fromUnit");
+      const toUnit = document.getElementById("toUnit");
+      const swap = document.getElementById("swap");
+      const result = document.getElementById("result");
+      let last = "from";
+
+      Object.keys(CATS).forEach(function (k) {
+        const o = document.createElement("option");
+        o.value = k;
+        o.textContent = CATS[k].name;
+        catSel.appendChild(o);
+      });
+
+      function cat() { return CATS[catSel.value]; }
+      function findUnit(sel) { return cat().units.find(function (u) { return u.id === sel.value; }); }
+
+      function fillUnits(sel, selected) {
+        sel.innerHTML = "";
+        cat().units.forEach(function (u) {
+          const o = document.createElement("option");
+          o.value = u.id;
+          o.textContent = u.name || u.sym;
+          sel.appendChild(o);
+        });
+        sel.value = selected;
+      }
+
+      function toBase(u, v) { return u.toK ? u.toK(v) : v * u.f; }
+      function fromBase(u, b) { return u.fromK ? u.fromK(b) : b / u.f; }
+
+      function parse(s) {
+        const t = String(s).replace(/,/g, "").trim();
+        if (t === "") return null;
+        const n = Number(t);
+        return isFinite(n) ? n : null;
+      }
+
+      function fmt(x) {
+        if (!isFinite(x)) return "";
+        if (x === 0) return "0";
+        const a = Math.abs(x);
+        if (a < 1e-6 || a >= 1e15) {
+          return x.toExponential(5).replace(/\.?0+e/, "e").replace("e+", "e");
+        }
+        return String(Number(x.toPrecision(6)));
+      }
+
+      // Convert from whichever field was typed in last to the other one.
+      function sync() {
+        const fromSide = last === "from";
+        const srcEl = fromSide ? fromVal : toVal;
+        const dstEl = fromSide ? toVal : fromVal;
+        const su = findUnit(fromSide ? fromUnit : toUnit);
+        const du = findUnit(fromSide ? toUnit : fromUnit);
+        const v = parse(srcEl.value);
+
+        if (v === null) {
+          dstEl.value = "";
+          result.innerHTML = '<div class="big">Enter a value</div>';
+          return;
+        }
+
+        const out = fmt(fromBase(du, toBase(su, v)));
+        dstEl.value = out;
+
+        const f = findUnit(fromUnit);
+        const t = findUnit(toUnit);
+        let html = '<div class="big">' + fromVal.value + ' ' + f.sym + ' = ' + toVal.value + ' ' + t.sym + '</div>';
+        if (!cat().offset) {
+          const rate = fromBase(t, toBase(f, 1));
+          html += '<p>1 ' + f.sym + ' = ' + fmt(rate) + ' ' + t.sym + '</p>';
+        }
+        result.innerHTML = html;
+      }
+
+      function setCategory() {
+        fillUnits(fromUnit, cat().units[0].id);
+        fillUnits(toUnit, cat().units[1].id);
+        last = "from";
+        sync();
+      }
+
+      catSel.addEventListener("change", setCategory);
+      fromUnit.addEventListener("change", sync);
+      toUnit.addEventListener("change", sync);
+      fromVal.addEventListener("input", function () { last = "from"; sync(); });
+      toVal.addEventListener("input", function () { last = "to"; sync(); });
+
+      swap.addEventListener("click", function () {
+        const fu = fromUnit.value;
+        fromUnit.value = toUnit.value;
+        toUnit.value = fu;
+        const fv = fromVal.value;
+        fromVal.value = toVal.value;
+        toVal.value = fv;
+        // Keep the value the user last typed as the source.
+        last = last === "from" ? "to" : "from";
+        sync();
+      });
+
+      catSel.value = "length";
+      setCategory();
+    })();
+  </script>
+</body>
+</html>
