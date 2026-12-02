@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Search the Speeches of Abraham Lincoln</title>
+  <style>
+    :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --mark:#6b5a12; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:#000; color:var(--text); line-height:1.6; }
+    .container { max-width:760px; width:calc(100% - 2rem); margin:1.5rem auto; padding:2rem 1.25rem; background:var(--card); border:3px solid #4a4a4e; border-radius:16px; }
+    .back, .donate { font-size:.95rem; }
+    .back a, .donate a { color:var(--accent); }
+    h1 { font-size:1.8rem; margin:.4rem 0 .25rem; }
+    h2 { font-size:1.2rem; margin:1.8rem 0 .4rem; }
+    .intro, .note, .count { color:var(--muted); margin:0 0 1rem; }
+    input[type=search] { width:100%; padding:.8rem 1rem; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:10px; }
+    input[type=search]:focus { outline:2px solid var(--accent); outline-offset:1px; }
+    .result { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:.9rem 1rem; margin:.7rem 0; }
+    .result .label { font-size:.8rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+    .result p { margin:.3rem 0 0; }
+    mark { background:var(--mark); color:inherit; border-radius:3px; padding:0 2px; }
+    .speech { margin-top:2rem; border-top:1px solid var(--border); padding-top:.5rem; }
+    .speech .when { color:var(--muted); margin:0 0 .8rem; font-size:.95rem; }
+    .para { margin:0 0 1rem; }
+    .donate { color:var(--muted); margin-top:2rem; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <p class="back"><a href="../library/">&larr; Back to Library</a></p>
+    <h1>Search the Speeches of Abraham Lincoln</h1>
+    <p class="intro">Two speeches by Abraham Lincoln, at Gettysburg and at his second inauguration. Search by word or phrase. Partial words are found too.</p>
+
+    <input type="search" id="q" placeholder="Try: liberty, slavery, malice, peace, dedicated" autocomplete="off">
+    <p class="count" id="count"></p>
+    <div id="results"></div>
+
+    <section class="speech" data-title="Gettysburg Address">
+      <h2>Gettysburg Address</h2>
+      <p class="when">Delivered 19 November 1863</p>
+      <p class="para">Four score and seven years ago our fathers brought forth on this continent a new nation, conceived in liberty and dedicated to the proposition that all men are created equal.</p>
+      <p class="para">Now we are engaged in a great civil war, testing whether that nation or any nation so conceived and so dedicated can long endure. We are met on a great battlefield of that war. We have come to dedicate a portion of that field as a final resting-place for those who here gave their lives that that nation might live. It is altogether fitting and proper that we should do this.</p>
+      <p class="para">But in a larger sense, we cannot dedicate, we cannot consecrate, we cannot hallow this ground. The brave men, living and dead who struggled here have consecrated it far above our poor power to add or detract. The world will little note nor long remember what we say here, but it can never forget what they did here. It is for us the living rather to be dedicated here to the unfinished work which they who fought here have thus far so nobly advanced. It is rather for us to be here dedicated to the great task remaining before us&mdash;that from these honored dead we take increased devotion to that cause for which they gave the last full measure of devotion&mdash;that we here highly resolve that these dead shall not have died in vain, that this nation under God shall have a new birth of freedom, and that government of the people, by the people, for the people shall not perish from the earth.</p>
+    </section>
+
+    <section class="speech" data-title="Second Inaugural Address">
+      <h2>Second Inaugural Address</h2>
+      <p class="when">Delivered Saturday, 4 March 1865</p>
+      <p class="para">At this second appearing to take the oath of the Presidential office there is less occasion for an extended address than there was at the first. Then a statement somewhat in detail of a course to be pursued seemed fitting and proper. Now, at the expiration of four years, during which public declarations have been constantly called forth on every point and phase of the great contest which still absorbs the attention and engrosses the energies of the nation, little that is new could be presented. The progress of our arms, upon which all else chiefly depends, is as well known to the public as to myself, and it is, I trust, reasonably satisfactory and encouraging to all. With high hope for the future, no prediction in regard to it is ventured.</p>
+      <p class="para">On the occasion corresponding to this four years ago all thoughts were anxiously directed to an impending civil war. All dreaded it, all sought to avert it. While the inaugural address was being delivered from this place, devoted altogether to saving the Union without war, insurgent agents were in the city seeking to destroy it without war&mdash;seeking to dissolve the Union and divide effects by negotiation. Both parties deprecated war, but one of them would make war rather than let the nation survive, and the other would accept war rather than let it perish, and the war came.</p>
+      <p class="para">One-eighth of the whole population were colored slaves, not distributed generally over the Union, but localized in the southern part of it. These slaves constituted a peculiar and powerful interest. All knew that this interest was somehow the cause of the war. To strengthen, perpetuate, and extend this interest was the object for which the insurgents would rend the Union even by war, while the Government claimed no right to do more than to restrict the territorial enlargement of it. Neither party expected for the war the magnitude or the duration which it has already attained. Neither anticipated that the cause of the conflict might cease with or even before the conflict itself should cease. Each looked for an easier triumph, and a result less fundamental and astounding. Both read the same Bible and pray to the same God, and each invokes His aid against the other. It may seem strange that any men should dare to ask a just God's assistance in wringing their bread from the sweat of other men's faces, but let us judge not, that we be not judged. The prayers of both could not be answered. That of neither has been answered fully. The Almighty has His own purposes. "Woe unto the world because of offenses; for it must needs be that offenses come, but woe to that man by whom the offense cometh." If we shall suppose that American slavery is one of those offenses which, in the providence of God, must needs come, but which, having continued through His appointed time, He now wills to remove, and that He gives to both North and South this terrible war as the woe due to those by whom the offense came, shall we discern therein any departure from those divine attributes which the believers in a living God always ascribe to Him? Fondly do we hope, fervently do we pray, that this mighty scourge of war may speedily pass away. Yet, if God wills that it continue until all the wealth piled by the bondsman's two hundred and fifty years of unrequited toil shall be sunk, and until every drop of blood drawn with the lash shall be paid by another drawn with the sword, as was said three thousand years ago, so still it must be said "the judgments of the Lord are true and righteous altogether."</p>
+      <p class="para">With malice toward none, with charity for all, with firmness in the right as God gives us to see the right, let us strive on to finish the work we are in, to bind up the nation's wounds, to care for him who shall have borne the battle and for his widow and his orphan, to do all which may achieve and cherish a just and lasting peace among ourselves and with all nations.</p>
+    </section>
+
+    <p class="note">Public domain. Texts from the Avalon Project at Yale Law School.</p>
+    <p class="donate">
+      Found this useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      const input = document.getElementById("q");
+      const results = document.getElementById("results");
+      const count = document.getElementById("count");
+
+      const items = [];
+      document.querySelectorAll(".speech").forEach(function (sec) {
+        const title = sec.getAttribute("data-title");
+        sec.querySelectorAll("p.para").forEach(function (p) {
+          items.push({ title: title, text: p.textContent });
+        });
+      });
+
+      function esc(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      function terms(q) {
+        return q.toLowerCase().match(/[a-z0-9]+/g) || [];
+      }
+
+      // Every word typed must appear in the paragraph (partial words count).
+      function matches(text, ts) {
+        const t = text.toLowerCase();
+        return ts.every((w) => t.includes(w));
+      }
+
+      function highlight(text, ts) {
+        return esc(text).replace(/[A-Za-z0-9]+/g, (w) => {
+          const lw = w.toLowerCase();
+          return ts.some((t) => lw.includes(t)) ? "<mark>" + w + "</mark>" : w;
+        });
+      }
+
+      function snippet(text, ts) {
+        const lower = text.toLowerCase();
+        let first = -1;
+        for (const t of ts) {
+          const i = lower.indexOf(t);
+          if (i !== -1 && (first === -1 || i < first)) first = i;
+        }
+        if (first === -1 || text.length <= 320) return text;
+        const start = Math.max(0, first - 120);
+        const end = Math.min(text.length, first + 200);
+        return (start > 0 ? "..." : "") + text.slice(start, end) + (end < text.length ? "..." : "");
+      }
+
+      function render() {
+        const ts = terms(input.value);
+        if (!ts.length) {
+          results.innerHTML = "";
+          count.textContent = "";
+          return;
+        }
+        const hits = items.filter((it) => matches(it.text, ts));
+        count.textContent = hits.length
+          ? "Showing " + hits.length + " matching paragraph" + (hits.length === 1 ? "" : "s")
+          : "No matches. Try a shorter word or check the spelling.";
+        results.innerHTML = hits.map((it) =>
+          '<div class="result"><div class="label">' + esc(it.title) + '</div><p>' + highlight(snippet(it.text, ts), ts) + '</p></div>'
+        ).join("");
+      }
+
+      input.addEventListener("input", render);
+    })();
+  </script>
+</body>
+</html>
