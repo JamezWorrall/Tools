@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Athanasian Creed</title>
+  <style>
+    :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:#000; color:var(--text); line-height:1.6; }
+    .container { max-width:760px; width:calc(100% - 2rem); margin:1.5rem auto; padding:2rem 1.25rem; background:var(--card); border:3px solid #4a4a4e; border-radius:16px; }
+    .back, .donate { font-size:.95rem; }
+    .back a, .donate a, .also a { color:var(--accent); }
+    h1 { font-size:1.8rem; margin:.4rem 0 .25rem; }
+    .intro, .note, .also { color:var(--muted); margin:0 0 1.25rem; }
+    ol.creed { padding-left:0; list-style:none; counter-reset:c; margin:0; }
+    ol.creed li { counter-increment:c; position:relative; padding:.6rem 0 .6rem 2.4rem; border-bottom:1px solid var(--border); }
+    ol.creed li::before { content:counter(c) "."; position:absolute; left:0; color:var(--muted); font-variant-numeric:tabular-nums; }
+    .donate { color:var(--muted); margin-top:2rem; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <p class="back"><a href="../library/">&larr; Back to Library</a></p>
+    <h1>The Athanasian Creed</h1>
+    <p class="intro">The Athanasian Creed, long used in the western church as a statement of the Trinity and the Incarnation. Traditionally attributed to Athanasius of Alexandria, it was probably written later, in the 5th or 6th century, in Latin. Its forty-four clauses are numbered below.</p>
+
+    <ol class="creed">
+      <li>Whosoever will be saved: before all things it is necessary that he hold the Catholic Faith:</li>
+      <li>Which Faith except every one do keep whole and undefiled: without doubt he shall perish everlastingly.</li>
+      <li>And the Catholic Faith is this: That we worship one God in Trinity, and Trinity in Unity;</li>
+      <li>Neither confounding the Persons: nor dividing the Substance.</li>
+      <li>For there is one Person of the Father: another of the Son: and another of the Holy Ghost.</li>
+      <li>But the Godhead of the Father, of the Son, and of the Holy Ghost, is all one: the Glory equal, the Majesty coeternal.</li>
+      <li>Such as the Father is: such is the Son: and such is the Holy Ghost.</li>
+      <li>The Father uncreate: the Son uncreate: and the Holy Ghost uncreate.</li>
+      <li>The Father incomprehensible: the Son incomprehensible: and the Holy Ghost incomprehensible.</li>
+      <li>The Father eternal: the Son eternal: and the Holy Ghost eternal.</li>
+      <li>And yet they are not three eternals: but one eternal.</li>
+      <li>As also there are not three uncreated: nor three incomprehensibles, but one uncreated: and one incomprehensible.</li>
+      <li>So likewise the Father is Almighty: the Son Almighty: and the Holy Ghost Almighty.</li>
+      <li>And yet they are not three Almighties: but one Almighty.</li>
+      <li>So the Father is God: the Son is God: and the Holy Ghost is God.</li>
+      <li>And yet they are not three Gods: but one God.</li>
+      <li>So likewise the Father is Lord: the Son Lord: and the Holy Ghost Lord.</li>
+      <li>And yet not three Lords: but one Lord.</li>
+      <li>For like as we are compelled by the Christian verity: to acknowledge every Person by himself to be God and Lord:</li>
+      <li>So are we forbidden by the Catholic Religion: to say, There be three Gods, or three Lords.</li>
+      <li>The Father is made of none: neither created, nor begotten.</li>
+      <li>The Son is of the Father alone: not made, nor created: but begotten.</li>
+      <li>The Holy Ghost is of the Father and of the Son: neither made, nor created, nor begotten: but proceeding.</li>
+      <li>So there is one Father, not three Fathers: one Son, not three Sons: one Holy Ghost, not three Holy Ghosts.</li>
+      <li>And in this Trinity none is afore, or after another: none is greater, or less than another.</li>
+      <li>But the whole three Persons are coeternal, and coequal.</li>
+      <li>So that in all things, as aforesaid: the Unity in Trinity, and the Trinity in Unity, is to be worshiped.</li>
+      <li>He therefore that will be saved, must thus think of the Trinity.</li>
+      <li>Furthermore it is necessary to everlasting salvation: that he also believe rightly the Incarnation of our Lord Jesus Christ.</li>
+      <li>For the right Faith is, that we believe and confess: that our Lord Jesus Christ, the Son of God, is God and Man;</li>
+      <li>God, of the Substance of the Father; begotten before the worlds: and Man, of the Substance of his Mother, born in the world.</li>
+      <li>Perfect God: and perfect Man, of a reasonable soul and human flesh subsisting.</li>
+      <li>Equal to the Father, as touching his Godhead: and inferior to the Father as touching his Manhood.</li>
+      <li>Who although he be God and Man; yet he is not two, but one Christ.</li>
+      <li>One; not by conversion of the Godhead into flesh: but by taking of the Manhood into God.</li>
+      <li>One altogether; not by confusion of Substance: but by unity of Person.</li>
+      <li>For as the reasonable soul and flesh is one man: so God and Man is one Christ;</li>
+      <li>Who suffered for our salvation: descended into hell: rose again the third day from the dead.</li>
+      <li>He ascended into heaven, he sitteth on the right hand of the Father God Almighty.</li>
+      <li>From whence he shall come to judge the quick and the dead.</li>
+      <li>At whose coming all men shall rise again with their bodies;</li>
+      <li>And shall give account for their own works.</li>
+      <li>And they that have done good shall go into life everlasting: and they that have done evil, into everlasting fire.</li>
+      <li>This is the Catholic Faith: which except a man believe faithfully, he can not be saved.</li>
+    </ol>
+
+    <p class="also">See also the <a href="../nicene-creed/">Nicene Creed</a>, the <a href="../apostles-creed/">Apostles' Creed</a> and the <a href="../chalcedonian-definition/">Chalcedonian Definition</a>.</p>
+    <p class="note">Text from Philip Schaff, The Creeds of Christendom (1877), public domain.</p>
+    <p class="donate">
+      Found this useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
+    </p>
+  </main>
+</body>
+</html>
