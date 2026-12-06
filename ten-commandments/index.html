@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Ten Commandments: Hebrew, Greek and English</title>
+  <style>
+    :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:#000; color:var(--text); line-height:1.6; }
+    .container { max-width:1080px; width:calc(100% - 2rem); margin:1.5rem auto; padding:2rem 1.25rem; background:var(--card); border:3px solid #4a4a4e; border-radius:16px; }
+    .back, .donate { font-size:.95rem; }
+    .back a, .donate a { color:var(--accent); }
+    h1 { font-size:1.8rem; margin:.4rem 0 .25rem; }
+    .intro, .note { color:var(--muted); margin:0 0 1rem; }
+    .block { border-top:1px solid var(--border); padding:1rem 0; }
+    .cmd { font-size:1rem; margin:0 0 .5rem; color:var(--accent); font-weight:600; }
+    .cmd span { color:var(--muted); font-weight:400; font-size:.85rem; margin-left:.4rem; }
+    .cols { display:grid; gap:.9rem; }
+    .cell .label { font-size:.75rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin-bottom:.2rem; }
+    .cell p { margin:0; }
+    .heb { direction:rtl; text-align:right; lang:he; font-family:"SBL Hebrew","Times New Roman",serif; font-size:1.2rem; line-height:1.9; }
+    .grk { font-family:"Times New Roman",Georgia,serif; font-size:1.05rem; line-height:1.7; }
+    .eng { font-size:1rem; }
+    .head { display:none; }
+    @media (min-width:760px) {
+      .cols { grid-template-columns:1fr 1fr 1fr; gap:1.25rem; }
+      .cell .label { display:none; }
+      .head { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1.25rem; color:var(--muted); font-size:.8rem; text-transform:uppercase; letter-spacing:.04em; margin:.5rem 0 .75rem; }
+      .head div:first-child { text-align:right; }
+    }
+    .sources { color:var(--muted); font-size:.92rem; margin-top:1.5rem; }
+    .donate { color:var(--muted); margin-top:2rem; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <p class="back"><a href="../library/">&larr; Back to Library</a></p>
+    <h1>The Ten Commandments</h1>
+    <p class="intro">Exodus 20:2–17, with the original Hebrew and Greek set beside the English. Each row is one commandment, numbered as in the Protestant tradition. The Greek lists adultery, theft and murder in a different order from the Hebrew and English, so the rows follow the commandment rather than the verse number.</p>
+
+    <div class="head" aria-hidden="true"><div>Hebrew (Masoretic)</div><div>Greek (Septuagint)</div><div>English (King James)</div></div>
+
+    <section class="block">
+      <h2 class="cmd">Preamble <span>Exodus 20:2</span></h2>
+      <div class="cols">
+        <div class="cell"><div class="label">Hebrew</div><p class="heb" lang="he">אָֽנֹכִ֖י֙ יְהֹוָ֣ה אֱלֹהֶ֑֔יךָ אֲשֶׁ֧ר הוֹצֵאתִ֛יךָ מֵאֶ֥רֶץ מִצְרַ֖יִם מִבֵּ֣֥ית עֲבָדִ֑͏ֽים׃</p></div>
+        <div class="cell"><div class="label">Greek</div><p class="grk" lang="grc">Ἐγώ εἰμι Κύριος ὁ θεός σου, ὅστις ἐξήγαγόν σε ἐκ γῆς Αἰγύπτου, ἐξ οἴκου δουλίας.</p></div>
+        <div class="cell"><div class="label">English</div><p class="eng">I am the LORD thy God, which have brought thee out of the land of Egypt, out of the house of bondage.</p></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2 class="cmd">1 <span>Exodus 20:3</span></h2>
+      <div class="cols">
+        <div class="cell"><div class="label">Hebrew</div><p class="heb" lang="he">לֹֽ֣א־יִהְיֶ֥͏ֽה־לְךָ֛֩ אֱלֹהִ֥֨ים אֲחֵרִ֖֜ים עַל־פָּנָֽ͏ַ֗י׃</p></div>
+        <div class="cell"><div class="label">Greek</div><p class="grk" lang="grc">Οὐκ ἔσονταί σοι θεοὶ ἕτεροι πλὴν ἐμοῦ.</p></div>
+        <div class="cell"><div class="label">English</div><p class="eng">Thou shalt have no other gods before me.</p></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2 class="cmd">2 <span>Exodus 20:4–6</span></h2>
+      <div class="cols">
+        <div class="cell"><div class="label">Hebrew</div><p class="heb" lang="he">לֹֽ֣א־תַעֲשֶֽׂ֨ה־לְךָ֥֣ פֶ֣֙סֶל֙ ׀ וְכׇל־תְּמוּנָ֔֡ה אֲשֶׁ֤֣ר בַּשָּׁמַ֣֙יִם֙ ׀ מִמַּ֔֡עַל וַֽאֲשֶׁ֥ר֩ בָּאָ֖֨רֶץ מִתָּ֑͏ַ֜חַת וַאֲשֶׁ֥ר בַּמַּ֖֣יִם ׀ מִתַּ֥֣חַת לָאָֽ֗רֶץ׃ לֹֽא־תִשְׁתַּחֲוֶ֥֣ה לָהֶ֖ם֮ וְלֹ֣א תׇעׇבְדֵ֑ם֒ כִּ֣י אָֽנֹכִ֞י יְהֹוָ֤ה אֱלֹהֶ֙יךָ֙ אֵ֣ל קַנָּ֔א פֹּ֠קֵ֠ד עֲוֺ֨ן אָבֹ֧ת עַל־בָּנִ֛ים עַל־שִׁלֵּשִׁ֥ים וְעַל־רִבֵּעִ֖ים לְשֹׂנְאָֽ֑י׃ וְעֹ֥֤שֶׂה חֶ֖֙סֶד֙ לַאֲלָפִ֑֔ים לְאֹהֲבַ֖י וּלְשֹׁמְרֵ֥י מִצְוֺתָֽי׃</p></div>
+        <div class="cell"><div class="label">Greek</div><p class="grk" lang="grc">Οὐ ποιήσεις σεαυτῷ εἴδωλον οὐδὲ παντὸς ὁμοίωμα, ὅσα ἐν τῷ οὐρανῷ ἄνω καὶ ὅσα ἐν τῇ γῇ κάτω καὶ ὅσα ἐν τοῖς ὕδασιν ὑποκάτω τῆς γῆς. οὐ προσκυνήσεις αὐτοῖς οὐδὲ μὴ λατρεύσῃς αὐτοῖς· ἐγὼ γάρ εἰμι Κύριος ὁ θεός σου, θεὸς ζηλωτής, ἀποδιδοὺς ἁμαρτίας πατέρων ἐπὶ τέκνα ἕως τρίτης καὶ τετάρτης γενεᾶς τοῖς μισοῦσίν με, καὶ ποιῶν ἔλεος εἰς χιλιάδας τοῖς ἀγαπῶσίν με καὶ τοῖς φυλάσσουσιν τὰ προστάγματά μου.</p></div>
+        <div class="cell"><div class="label">English</div><p class="eng">Thou shalt not make unto thee any graven image, or any likeness of any thing that is in heaven above, or that is in the earth beneath, or that is in the water under the earth: Thou shalt not bow down thyself to them, nor serve them: for I the LORD thy God am a jealous God, visiting the iniquity of the fathers upon the children unto the third and fourth generation of them that hate me; And shewing mercy unto thousands of them that love me, and keep my commandments.</p></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2 class="cmd">3 <span>Exodus 20:7</span></h2>
+      <div class="cols">
+        <div class="cell"><div class="label">Hebrew</div><p class="heb" lang="he">לֹ֥א תִשָּׂ֛א אֶת־שֵֽׁם־יְהֹוָ֥ה אֱלֹהֶ֖יךָ לַשָּׁ֑וְא כִּ֣י לֹ֤א יְנַקֶּה֙ יְהֹוָ֔ה אֵ֛ת אֲשֶׁר־יִשָּׂ֥א אֶת־שְׁמ֖וֹ לַשָּֽׁוְא׃</p></div>
+        <div class="cell"><div class="label">Greek</div><p class="grk" lang="grc">Οὐ λήμψῃ τὸ ὄνομα Κυρίου τοῦ θεοῦ σου ἐπὶ ματαίῳ· οὐ γὰρ μὴ καθαρίσῃ Κύριος ὁ θεός σου τὸν λαμβάνοντα τὸ ὄνομα αὐτοῦ ἐπὶ ματαίῳ.</p></div>
+        <div class="cell"><div class="label">English</div><p class="eng">Thou shalt not take the name of the LORD thy God in vain; for the LORD will not hold him guiltless that taketh his name in vain.</p></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2 class="cmd">4 <span>Exodus 20:8–11</span></h2>
+      <div class="cols">
+        <div class="cell"><div class="label">Hebrew</div><p class="heb" lang="he">זָכ֛וֹר֩ אֶת־י֥֨וֹם הַשַּׁבָּ֖֜ת לְקַדְּשֽׁ֗וֹ׃ שֵׁ֤֣שֶׁת יָמִ֣ים֙ תַּֽעֲבֹ֔ד֮ וְעָשִׂ֖֣יתָ כׇּֿל־מְלַאכְתֶּֽךָ֒׃ וְי֨וֹם֙ הַשְּׁבִיעִ֔֜י שַׁבָּ֖֣ת ׀ לַיהֹוָ֣ה אֱלֹהֶ֑֗יךָ לֹֽ֣א־תַעֲשֶׂ֣֨ה כׇל־מְלָאכָ֜֡ה אַתָּ֣ה ׀ וּבִנְךָ֣͏ֽ־וּ֠בִתֶּ֗ךָ עַבְדְּךָ֤֨ וַאֲמָֽתְךָ֜֙ וּבְהֶמְתֶּ֔֗ךָ וְגֵרְךָ֖֙ אֲשֶׁ֥֣ר בִּשְׁעָרֶֽ֔יךָ׃ כִּ֣י שֵֽׁשֶׁת־יָמִים֩ עָשָׂ֨ה יְהֹוָ֜ה אֶת־הַשָּׁמַ֣יִם וְאֶת־הָאָ֗רֶץ אֶת־הַיָּם֙ וְאֶת־כׇּל־אֲשֶׁר־בָּ֔ם וַיָּ֖נַח בַּיּ֣וֹם הַשְּׁבִיעִ֑י עַל־כֵּ֗ן בֵּרַ֧ךְ יְהֹוָ֛ה אֶת־י֥וֹם הַשַּׁבָּ֖ת וַֽיְקַדְּשֵֽׁהוּ׃</p></div>
+        <div class="cell"><div class="label">Greek</div><p class="grk" lang="grc">Μνήσθητι τὴν ἡμέραν τῶν σαββάτων ἁγιάζειν αὐτήν· ἓξ ἡμέρας ἐργᾷ καὶ ποιήσεις πάντα τὰ ἔργα σου, τῇ δὲ ἡμέρᾳ τῇ ἑβδόμῃ σάββατα Κυρίῳ τῷ θεῷ σου· οὐ ποιήσεις ἐν αὐτῇ πᾶν ἔργον, σὺ καὶ ὁ υἱός σου καὶ ἡ θυγάτηρ σου, ὁ παῖς σου καὶ ἡ παιδίσκη σου, ὁ βοῦς σου καὶ τὸ ὑποζύγιόν σου καὶ πᾶν κτῆνός σου, καὶ ὁ προσήλυτος ὁ παροικῶν ἐν σοί. ἐν γὰρ ἓξ ἡμέραις ἐποίησεν Κύριος τὸν οὐρανὸν καὶ τὴν γῆν καὶ πάντα τὰ ἐν αὐτοῖς, καὶ κατέπαυσεν τῇ ἡμέρᾳ τῇ ἑβδόμῃ· διὰ τοῦτο εὐλόγησεν Κύριος τὴν ἡμέραν τὴν ἑβδόμην καὶ ἡγίασεν αὐτήν.</p></div>
+        <div class="cell"><div class="label">English</div><p class="eng">Remember the sabbath day, to keep it holy. Six days shalt thou labour, and do all thy work: But the seventh day is the sabbath of the LORD thy God: in it thou shalt not do any work, thou, nor thy son, nor thy daughter, thy manservant, nor thy maidservant, nor thy cattle, nor thy stranger that is within thy gates: For in six days the LORD made heaven and earth, the sea, and all that in them is, and rested the seventh day: wherefore the LORD blessed the sabbath day, and hallowed it.</p></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2 class="cmd">5 <span>Exodus 20:12</span></h2>
+      <div class="cols">
+        <div class="cell"><div class="label">Hebrew</div><p class="heb" lang="he">כַּבֵּ֥ד אֶת־אָבִ֖יךָ וְאֶת־אִמֶּ֑ךָ לְמַ֙עַן֙ יַאֲרִכ֣וּן יָמֶ֔יךָ עַ֚ל הָאֲדָמָ֔ה אֲשֶׁר־יְהֹוָ֥ה אֱלֹהֶ֖יךָ נֹתֵ֥ן לָֽךְ׃</p></div>
+        <div class="cell"><div class="label">Greek</div><p class="grk" lang="grc">Τίμα τὸν πατέρα σου καὶ τὴν μητέρα, ἵνα εὖ σοι γένηται, καὶ ἵνα μακροχρόνιος γένῃ ἐπὶ τῆς γῆς τῆς ἀγαθῆς ἧς Κύριος ὁ θεός σου δίδωσίν σοι.</p></div>
+        <div class="cell"><div class="label">English</div><p class="eng">Honour thy father and thy mother: that thy days may be long upon the land which the LORD thy God giveth thee.</p></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2 class="cmd">6 <span>Murder: Hebrew and English Exodus 20:13, Greek 20:15</span></h2>
+      <div class="cols">
+        <div class="cell"><div class="label">Hebrew</div><p class="heb" lang="he">לֹ֥֖א תִּֿרְצָ֖͏ֽח׃</p></div>
+        <div class="cell"><div class="label">Greek</div><p class="grk" lang="grc">Οὐ φονεύσεις.</p></div>
+        <div class="cell"><div class="label">English</div><p class="eng">Thou shalt not kill.</p></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2 class="cmd">7 <span>Adultery: Hebrew and English Exodus 20:14, Greek 20:13</span></h2>
+      <div class="cols">
+        <div class="cell"><div class="label">Hebrew</div><p class="heb" lang="he">לֹ֣֖א תִּֿנְאָ֑͏ֽף׃</p></div>
+        <div class="cell"><div class="label">Greek</div><p class="grk" lang="grc">Οὐ μοιχεύσεις.</p></div>
+        <div class="cell"><div class="label">English</div><p class="eng">Thou shalt not commit adultery.</p></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2 class="cmd">8 <span>Theft: Hebrew and English Exodus 20:15, Greek 20:14</span></h2>
+      <div class="cols">
+        <div class="cell"><div class="label">Hebrew</div><p class="heb" lang="he">לֹ֣֖א תִּֿגְנֹֽ֔ב׃</p></div>
+        <div class="cell"><div class="label">Greek</div><p class="grk" lang="grc">Οὐ κλέψεις.</p></div>
+        <div class="cell"><div class="label">English</div><p class="eng">Thou shalt not steal.</p></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2 class="cmd">9 <span>Exodus 20:16</span></h2>
+      <div class="cols">
+        <div class="cell"><div class="label">Hebrew</div><p class="heb" lang="he">לֹֽא־תַעֲנֶ֥ה בְרֵעֲךָ֖ עֵ֥ד שָֽׁקֶר׃</p></div>
+        <div class="cell"><div class="label">Greek</div><p class="grk" lang="grc">Οὐ ψευδομαρτυρήσεις κατὰ τοῦ πλησίον σου μαρτυρίαν ψευδῆ.</p></div>
+        <div class="cell"><div class="label">English</div><p class="eng">Thou shalt not bear false witness against thy neighbour.</p></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2 class="cmd">10 <span>Exodus 20:17</span></h2>
+      <div class="cols">
+        <div class="cell"><div class="label">Hebrew</div><p class="heb" lang="he">לֹ֥א תַחְמֹ֖ד בֵּ֣ית רֵעֶ֑ךָ לֹֽא־תַחְמֹ֞ד אֵ֣שֶׁת רֵעֶ֗ךָ וְעַבְדּ֤וֹ וַאֲמָתוֹ֙ וְשׁוֹר֣וֹ וַחֲמֹר֔וֹ וְכֹ֖ל אֲשֶׁ֥ר לְרֵעֶֽךָ׃</p></div>
+        <div class="cell"><div class="label">Greek</div><p class="grk" lang="grc">Οὐκ ἐπιθυμήσεις τὴν γυναῖκα τοῦ πλησίον σου· οὐκ ἐπιθυμήσεις τὴν οἰκίαν τοῦ πλησίον σου οὔτε τὸν ἀγρὸν αὐτοῦ οὔτε τὸν παῖδα αὐτοῦ οὔτε τὴν παιδίσκην αὐτοῦ οὔτε τοῦ βοὸς αὐτοῦ οὔτε τοῦ ὑποζυγίου αὐτοῦ οὔτε παντὸς κτήνους αὐτοῦ οὔτε ὅσα τῷ πλησίον σού ἐστιν.</p></div>
+        <div class="cell"><div class="label">English</div><p class="eng">Thou shalt not covet thy neighbour's house, thou shalt not covet thy neighbour's wife, nor his manservant, nor his maidservant, nor his ox, nor his ass, nor any thing that is thy neighbour's.</p></div>
+      </div>
+    </section>
+
+    <p class="sources"><strong>Sources.</strong> Hebrew: Miqra according to the Masorah, from Sefaria (Hebrew Wikisource edition, CC BY-SA; the text itself is ancient). Greek: Henry Barclay Swete, <em>The Old Testament in Greek according to the Septuagint</em> (Cambridge, 1909–1930), as reproduced on Bible Hub (public domain). English: King James Version (1611), text from BibleProtector via Bible Hub (public domain). Verse numbers follow the Hebrew and English. Section numbering follows the Reformed tradition; Jewish and Catholic numbering divide the commandments differently.</p>
+
+    <p class="donate">
+      Found this useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
+    </p>
+  </main>
+</body>
+</html>
