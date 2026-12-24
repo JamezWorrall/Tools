@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Old-Time Radio</title>
+  <title>Digital Radio</title>
   <style>
     :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --chip:#2a2a2d; --bar:#18181a; }
     * { box-sizing: border-box; }
@@ -65,8 +65,8 @@
 <body>
   <main class="container">
     <p class="back"><a href="../">&larr; Back to Broadcasts</a></p>
-    <h1>Old-Time Radio</h1>
-    <p class="intro">Single radio episodes, played in your browser. Pick a title to start. The audio streams from the Internet Archive, so this site only holds the list.</p>
+    <h1>Digital Radio</h1>
+    <p class="intro">Single radio episodes, played in your browser. Pick a title to start.</p>
 
     <section class="player" aria-label="Radio player">
       <div class="frame">
@@ -134,7 +134,7 @@
       <div class="list" id="titles"></div>
     </section>
 
-    <p class="note">More episodes are added over time. Rights are listed on each title; check them before reusing any recording.</p>
+    <p class="note">More episodes are added over time.</p>
     <p class="donate">
       Found these useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
     </p>
@@ -142,7 +142,7 @@
 
   <script>
     const ITEM = "old-time-radio-collection";
-    const RIGHTS = "Archive.org calls these ostensibly public domain. The item has no explicit licence, so check before relying on each one.";
+    const RIGHTS = "Rights to each programme belong to their respective owners.";
 
     // Single episodes. The date is the production date and is shown at the end of each title.
     const TITLES = [
