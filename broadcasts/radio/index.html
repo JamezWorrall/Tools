@@ -19,7 +19,6 @@
     .screen canvas { position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated; }
     .set { position:absolute; left:50%; top:52%; width:40%; transform:translate(-50%, -50%); }
     .now { margin:.8rem 0 0; text-align:center; font-size:1.05rem; min-height:1.6em; }
-    .now small { display:block; color:var(--muted); font-size:.9rem; }
     .controls { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; margin-top:.8rem; }
     .btn { font:inherit; color:var(--text); background:var(--chip); border:1px solid var(--border); border-radius:8px; padding:.4rem .9rem; cursor:pointer; }
     .btn:hover, .btn:focus { border-color:var(--accent); outline:none; }
@@ -27,18 +26,14 @@
     input[type=range] { flex:1; min-width:90px; accent-color:var(--accent); }
     .vol { flex:0 0 100px; }
     .time { font-variant-numeric:tabular-nums; font-size:.85rem; color:var(--muted); min-width:7em; text-align:right; }
-    .files { list-style:none; padding:0; margin:.8rem 0 0; max-height:14rem; overflow:auto; border-top:1px solid var(--border); }
-    .files button { width:100%; text-align:left; font:inherit; font-size:.92rem; color:var(--text); background:none; border:0; border-bottom:1px solid var(--border); padding:.5rem .3rem; cursor:pointer; }
-    .files button:hover, .files button:focus { background:var(--chip); outline:none; }
-    .files button.current { color:var(--accent); }
 
     input[type=search] { width:100%; padding:.8rem 1rem; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:10px; }
     input[type=search]:focus { outline:2px solid var(--accent); outline-offset:1px; }
     .doc { display:block; width:100%; font:inherit; text-align:left; background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:1.1rem; color:inherit; margin:.75rem 0; cursor:pointer; }
     .doc:hover, .doc:focus { border-color:var(--accent); outline:none; }
-    .doc h2 { font-size:1.1rem; margin:0 0 .2rem; }
-    .doc .year { font-size:.85rem; color:var(--muted); }
-    .doc p { margin:.35rem 0 .6rem; color:var(--muted); font-size:.95rem; }
+    .doc.current { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+    .doc h2 { font-size:1.05rem; margin:0 0 .3rem; }
+    .doc p { margin:.35rem 0 .6rem; color:var(--muted); font-size:.92rem; }
     .doc .rights { font-size:.82rem; margin:.5rem 0 0; }
     .doc .tag { display:inline-block; font-size:.78rem; color:var(--muted); border:1px solid var(--border); border-radius:6px; padding:.1rem .45rem; margin:0 .3rem .3rem 0; }
     .donate { color:var(--muted); margin-top:2rem; }
@@ -48,7 +43,7 @@
   <main class="container">
     <p class="back"><a href="../">&larr; Back to Broadcasts</a></p>
     <h1>Old-Time Radio</h1>
-    <p class="intro">Classic radio programmes, played in your browser. Pick a title to start. The audio streams from the Internet Archive, so this site only holds the list.</p>
+    <p class="intro">Single radio episodes, played in your browser. Pick a title to start. The audio streams from the Internet Archive, so this site only holds the list.</p>
 
     <section class="player" aria-label="Radio player">
       <div class="screen">
@@ -67,7 +62,7 @@
           <circle cx="158" cy="104" r="8" fill="#3a3935" stroke="#8a8980" stroke-width="2"/>
         </svg>
       </div>
-      <p class="now"><span id="nowTitle">Pick a title below to start listening.</span><small id="nowFile"></small></p>
+      <p class="now" id="now" aria-live="polite">Pick a title below to start listening.</p>
 
       <audio id="audio" preload="none"></audio>
       <div class="controls">
@@ -80,29 +75,44 @@
         <input type="range" id="vol" class="vol" min="0" max="1" step="0.05" value="0.8" aria-label="Volume">
       </div>
       <p class="note" id="status" role="status"></p>
-      <ol class="files" id="files"></ol>
     </section>
 
-    <input type="search" id="q" placeholder="Search titles, e.g. comedy or 1940s" autocomplete="off" aria-label="Search titles">
+    <input type="search" id="q" placeholder="Search titles, e.g. Jack Benny or 1940s" autocomplete="off" aria-label="Search titles">
     <p class="count" id="count"></p>
     <div id="titles"></div>
 
-    <p class="note">More programmes are added over time. Rights are listed on each entry; check them before reusing any recording.</p>
+    <p class="note">More episodes are added over time. Rights are listed on each title; check them before reusing any recording.</p>
     <p class="donate">
       Found these useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
     </p>
   </main>
 
   <script>
+    const ITEM = "old-time-radio-collection";
+    const RIGHTS = "Archive.org calls these ostensibly public domain. The item has no explicit licence, so check before relying on it.";
+
+    // Single episodes. The date is the production date and is shown at the end of each title.
     const TITLES = [
-      {
-        title: "Old-Time Radio Collection",
-        id: "old-time-radio-collection",
-        year: "1930s–1940s",
-        desc: "Recordings from the golden age of radio, including The Jack Benny Show and The Burns & Allen Show.",
-        tags: ["Comedy", "Variety"],
-        rights: "Archive.org calls these ostensibly public domain. The page has no explicit licence, so check before relying on it."
-      }
+      { title: "The Jack Benny Show #117: Guests Binnie Barnes & Mark Sandrich", date: "1939-04-23", tags: ["Comedy"],
+        file: "[A1.1] Jack Benny - The Jack Benny Show #117 - Guests Binnie Barnes & Mark Sandrich (1939-04-23).mp3" },
+      { title: "The Jack Benny Show #111: Carmichael is Sick", date: "1939-03-12", tags: ["Comedy"],
+        file: "[A1.2] Jack Benny - The Jack Benny Show #111 - Carmichael is Sick (1939-03-12).mp3" },
+      { title: "The Burns & Allen Show: George Tries to Make Gracie Look Young", date: "1945-06-18", tags: ["Comedy"],
+        file: "[A1.3] Burns & Allen - The Burns & Allen Show - George Tries to Make Gracie Look Young (1945-06-18).mp3" },
+      { title: "The Burns & Allen Show: George Prepares to Entertain the Troops", date: "1945-06-25", tags: ["Comedy"],
+        file: "[A1.4] Burns & Allen - The Burns & Allen Show - George Prepares to Entertain the Troops (1945-06-25).mp3" },
+      { title: "Abbott & Costello", date: "1947-04-14", tags: ["Comedy"],
+        file: "[A1.5] Abbott & Costello - Abbott & Costello (1947-04-14).mp3" },
+      { title: "Abbott & Costello", date: "1946-12-05", tags: ["Comedy"],
+        file: "[A1.6] Abbott & Costello - Abbott & Costello (1946-12-05).mp3" },
+      { title: "The Bickersons: Breakfast + John Goes to Las Vegas (incomplete)", date: "c. 1948", tags: ["Comedy"],
+        file: "[A1.7] The Bickersons - Breakfast + John Goes to Las Vegas (incomplete) (c. 1948).mp3" },
+      { title: "The Bickersons: Car Repairs & Teaching Blanche to Drive, Show #9, Show #5", date: "1951", tags: ["Comedy"],
+        file: "[B1.1] The Bickersons - Car Repairs & Teaching Blanche to Drive, Show #9, Show #5 (1951).mp3" },
+      { title: "Screen Directors' Playhouse: Alfred Hitchcock, Spellbound", date: "1951-01-25", tags: ["Drama"],
+        file: "[B1.2] Screen Directors' Playhouse - Alfred Hitchcock - Spellbound (1951-01-25).mp3" },
+      { title: "The Shadow: The Society of the Living Dead", date: "1938-01-23", tags: ["Mystery", "Drama"],
+        file: "[B1.3] The Shadow - The Society of the Living Dead (1938-01-23).mp3" }
     ];
 
     (function () {
@@ -111,19 +121,15 @@
       const seek = document.getElementById("seek");
       const vol = document.getElementById("vol");
       const time = document.getElementById("time");
-      const nowTitle = document.getElementById("nowTitle");
-      const nowFile = document.getElementById("nowFile");
+      const nowEl = document.getElementById("now");
       const statusEl = document.getElementById("status");
-      const filesEl = document.getElementById("files");
       const q = document.getElementById("q");
       const count = document.getElementById("count");
       const titlesEl = document.getElementById("titles");
       const snow = document.getElementById("snow");
       const ctx = snow.getContext("2d");
 
-      let current = null;
-      let currentFiles = [];
-      let fileIndex = -1;
+      let currentIdx = -1;
       let running = false;
       let snowId = 0;
 
@@ -131,6 +137,10 @@
 
       function esc(s) {
         return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      function label(t) {
+        return t.title + " (" + t.date + ")";
       }
 
       function fmt(s) {
@@ -142,11 +152,11 @@
         return h ? h + ":" + pad(m) + ":" + pad(sec) : m + ":" + pad(sec);
       }
 
-      function fileUrl(id, name) {
-        return "https://archive.org/download/" + encodeURIComponent(id) + "/" + name.split("/").map(encodeURIComponent).join("/");
+      function fileUrl(file) {
+        return "https://archive.org/download/" + encodeURIComponent(ITEM) + "/" + encodeURIComponent(file);
       }
 
-      // Static: one frame of noise.
+      // One frame of noise.
       function noiseFrame() {
         const w = snow.width, h = snow.height;
         const img = ctx.createImageData(w, h);
@@ -175,78 +185,31 @@
         noiseFrame();
       }
 
-      function pickFiles(files) {
-        const mp3 = files.filter((f) => /mp3/i.test(f.format || "") && !/64kbps/i.test(f.format || ""));
-        const vbr = mp3.filter((f) => /vbr/i.test(f.format || ""));
-        const pool = vbr.length ? vbr : mp3;
-        return pool
-          .map((f) => ({ name: f.name, label: f.name.replace(/\.mp3$/i, "") }))
-          .sort((a, b) => a.name.localeCompare(b.name));
-      }
-
       function markCurrent() {
-        filesEl.querySelectorAll("button[data-i]").forEach((b) => {
-          b.classList.toggle("current", Number(b.dataset.i) === fileIndex);
+        titlesEl.querySelectorAll("button[data-i]").forEach((b) => {
+          b.classList.toggle("current", Number(b.dataset.i) === currentIdx);
         });
       }
 
-      function renderFiles() {
-        filesEl.innerHTML = currentFiles.map((f, i) =>
-          '<li><button type="button" data-i="' + i + '">' + esc(f.label) + '</button></li>'
-        ).join("");
-        markCurrent();
-      }
-
-      function playFile(i) {
-        if (i < 0 || i >= currentFiles.length) return;
-        fileIndex = i;
-        const f = currentFiles[i];
-        audio.src = fileUrl(current.id, f.name);
-        nowFile.textContent = f.label;
+      function playTitle(i) {
+        const t = TITLES[i];
+        currentIdx = i;
+        nowEl.textContent = label(t);
+        statusEl.textContent = "";
+        playBtn.disabled = false;
+        audio.src = fileUrl(t.file);
         markCurrent();
         audio.play().catch(() => { statusEl.textContent = "Press Play to start."; });
       }
 
-      async function loadItem(item) {
-        current = item;
-        currentFiles = [];
-        fileIndex = -1;
-        audio.pause();
-        audio.removeAttribute("src");
-        audio.load();
-        nowTitle.textContent = item.title;
-        nowFile.textContent = "";
-        filesEl.innerHTML = "";
-        playBtn.disabled = true;
-        seek.disabled = true;
-        statusEl.textContent = "Loading the recordings…";
-        try {
-          const res = await fetch("https://archive.org/metadata/" + encodeURIComponent(item.id));
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          const meta = await res.json();
-          currentFiles = pickFiles(meta.files || []);
-          if (!currentFiles.length) throw new Error("no audio files");
-          renderFiles();
-          statusEl.textContent = currentFiles.length + " recording(s). Pick one, or press Play to start the first.";
-          playBtn.disabled = false;
-          playFile(0);
-        } catch (e) {
-          statusEl.innerHTML = 'This title could not be loaded here. <a href="https://archive.org/details/' +
-            encodeURIComponent(item.id) + '" target="_blank" rel="noopener">Open it on archive.org</a>.';
-        }
-      }
-
       playBtn.addEventListener("click", () => {
-        if (!audio.getAttribute("src")) return;
+        if (currentIdx < 0) return;
         if (audio.paused) audio.play(); else audio.pause();
       });
 
       audio.addEventListener("play", () => { playBtn.textContent = "Pause"; startSnow(); });
       audio.addEventListener("pause", () => { playBtn.textContent = "Play"; stopSnow(); });
-      audio.addEventListener("ended", () => {
-        if (fileIndex + 1 < currentFiles.length) playFile(fileIndex + 1);
-        else stopSnow();
-      });
+      audio.addEventListener("ended", () => { stopSnow(); });
       audio.addEventListener("loadedmetadata", () => {
         seek.max = isFinite(audio.duration) ? audio.duration : 0;
         seek.disabled = !isFinite(audio.duration);
@@ -258,42 +221,37 @@
       });
       audio.addEventListener("error", () => {
         if (!audio.getAttribute("src")) return;
-        statusEl.textContent = "This recording could not be played in your browser. Try another one from the list.";
+        statusEl.innerHTML = 'This episode could not be played here. <a href="https://archive.org/details/' +
+          encodeURIComponent(ITEM) + '" target="_blank" rel="noopener">Open it on archive.org</a>.';
       });
 
       seek.addEventListener("input", () => { audio.currentTime = Number(seek.value); });
       vol.addEventListener("input", () => { audio.volume = Number(vol.value); });
-      filesEl.addEventListener("click", (e) => {
-        const b = e.target.closest("button[data-i]");
-        if (b) playFile(Number(b.dataset.i));
-      });
 
       function matches(t, term) {
         if (!term) return true;
-        const hay = [t.title, t.year, t.desc].concat(t.tags).join(" ").toLowerCase();
+        const hay = [t.title, t.date].concat(t.tags).join(" ").toLowerCase();
         return term.split(/\s+/).every((w) => hay.includes(w));
       }
 
       function renderTitles() {
         const term = q.value.trim().toLowerCase();
-        const hits = TITLES.filter((t) => matches(t, term));
+        const hits = TITLES.map((t, i) => ({ t, i })).filter((x) => matches(x.t, term));
         count.textContent = hits.length
           ? "Showing " + hits.length + " of " + TITLES.length + " titles"
           : "No titles match. Try a shorter word.";
-        titlesEl.innerHTML = hits.map((t) =>
-          '<button type="button" class="doc" data-i="' + TITLES.indexOf(t) + '">' +
-            '<h2>' + esc(t.title) + '</h2>' +
-            '<div class="year">' + esc(t.year) + '</div>' +
-            '<p>' + esc(t.desc) + '</p>' +
-            t.tags.map((x) => '<span class="tag">' + esc(x) + '</span>').join("") +
-            '<p class="rights">Rights: ' + esc(t.rights) + '</p>' +
+        titlesEl.innerHTML = hits.map((x) =>
+          '<button type="button" class="doc' + (x.i === currentIdx ? ' current' : '') + '" data-i="' + x.i + '">' +
+            '<h2>' + esc(label(x.t)) + '</h2>' +
+            x.t.tags.map((g) => '<span class="tag">' + esc(g) + '</span>').join("") +
+            '<p class="rights">Rights: ' + esc(RIGHTS) + '</p>' +
           '</button>'
         ).join("");
       }
 
       titlesEl.addEventListener("click", (e) => {
         const b = e.target.closest("button[data-i]");
-        if (b) loadItem(TITLES[Number(b.dataset.i)]);
+        if (b) playTitle(Number(b.dataset.i));
       });
       q.addEventListener("input", renderTitles);
 
