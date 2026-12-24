@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Classic Television</title>
+  <title>Digital Television</title>
   <style>
     :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --chip:#2a2a2d; --bar:#18181a; }
     * { box-sizing: border-box; }
@@ -73,8 +73,8 @@
 <body>
   <main class="container">
     <p class="back"><a href="../">&larr; Back to Broadcasts</a></p>
-    <h1>Classic Television</h1>
-    <p class="intro">Single television episodes, played in your browser. Pick a title to start. The video streams from the Internet Archive, so this site only holds the list.</p>
+    <h1>Digital Television</h1>
+    <p class="intro">Single television episodes, played in your browser. Pick a title to start.</p>
 
     <section class="player" id="player" aria-label="Television player">
       <div class="frame" id="frame">
@@ -130,14 +130,14 @@
       <div class="list" id="titles"></div>
     </section>
 
-    <p class="note">More episodes are added over time. Rights are listed on each title; check them before reusing any programme.</p>
+    <p class="note">More episodes are added over time.</p>
     <p class="donate">
       Found these useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
     </p>
   </main>
 
   <script>
-    const RIGHTS = "The item page shows no rights statement. Check it before relying on this episode.";
+    const RIGHTS = "Rights to each programme belong to their respective owners.";
 
     // Single episodes. The date is the production date and is shown at the end of each title.
     const TITLES = [
