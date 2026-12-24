@@ -145,6 +145,7 @@
     const RIGHTS = "Rights to each programme belong to their respective owners.";
 
     // Single episodes. The date is the production date and is shown at the end of each title.
+    // "item" is the archive.org item the file lives in; it defaults to ITEM when not set.
     const TITLES = [
       { title: "The Jack Benny Show #117: Guests Binnie Barnes & Mark Sandrich", date: "1939-04-23", tags: ["Comedy"],
         file: "[A1.1] Jack Benny - The Jack Benny Show #117 - Guests Binnie Barnes & Mark Sandrich (1939-04-23).mp3" },
@@ -165,7 +166,27 @@
       { title: "Screen Directors' Playhouse: Alfred Hitchcock, Spellbound", date: "1951-01-25", tags: ["Drama"],
         file: "[B1.2] Screen Directors' Playhouse - Alfred Hitchcock - Spellbound (1951-01-25).mp3" },
       { title: "The Shadow: The Society of the Living Dead", date: "1938-01-23", tags: ["Mystery", "Drama"],
-        file: "[B1.3] The Shadow - The Society of the Living Dead (1938-01-23).mp3" }
+        file: "[B1.3] The Shadow - The Society of the Living Dead (1938-01-23).mp3" },
+
+      // Author's Playhouse (archive.org item "AuthorsPlayhouse", marked Public Domain there).
+      { item: "AuthorsPlayhouse", title: "Author's Playhouse: Christmas By Injunction", date: "1941-12-21", tags: ["Drama"], file: "Authors_Playhouse_411221_Christmas_By_Injunction.mp3" },
+      { item: "AuthorsPlayhouse", title: "Author's Playhouse: Sam Small's Better Half", date: "1942-08-16", tags: ["Drama"], file: "Authors_Playhouse_420816_Sam_Smalls_Better_Half.mp3" },
+      { item: "AuthorsPlayhouse", title: "Author's Playhouse: Flight to Aras", date: "1942-10-05", tags: ["Drama"], file: "Authors_Playhouse_421005_Flight_to_Aras.mp3" },
+      { item: "AuthorsPlayhouse", title: "Author's Playhouse: Off Tokyo Bay", date: "1943-01-06", tags: ["Drama"], file: "Authors_Playhouse_430106_Off_Tokyo_Bay.mp3" },
+      { item: "AuthorsPlayhouse", title: "Author's Playhouse: At Midnight on the 31st of March", date: "1943-03-31", tags: ["Drama"], file: "Authors_Playhouse_430331_At_Midnight_on_the_31se_of_March.mp3" },
+      { item: "AuthorsPlayhouse", title: "Author's Playhouse: Dan Peters and Casey Jones", date: "1943-04-21", tags: ["Drama"], file: "Authors_Playhouse_430421_Dan_Peters_and_Casey_Jones.mp3" },
+      { item: "AuthorsPlayhouse", title: "Author's Playhouse: A Promise to Mark", date: "1943-10-13", tags: ["Drama"], file: "Authors_Playhouse_431013_A_Promise_to_Mark.mp3" },
+      { item: "AuthorsPlayhouse", title: "Author's Playhouse: Command Performance", date: "1944-06-16", tags: ["Drama"], file: "Authors_Playhouse_440616_Command_Performance.mp3" },
+      { item: "AuthorsPlayhouse", title: "Author's Playhouse: The Kracken", date: "1944-07-08", tags: ["Drama"], file: "Authors_Playhouse_440708_The_Kracken.mp3" },
+      { item: "AuthorsPlayhouse", title: "Author's Playhouse: The Mysterious Stranger", date: "1944-07-14", tags: ["Drama"], file: "Authors_Playhouse_440714_The_Mysterious_Stranger.mp3" },
+      { item: "AuthorsPlayhouse", title: "Author's Playhouse: The Man Who Woke Up Famous", date: "1944-07-15", tags: ["Drama"], file: "Authors_Playhouse_440715_The_Man_Who_Woke_Up_Famous.mp3" },
+      { item: "AuthorsPlayhouse", title: "Author's Playhouse: Two of a Kind", date: "1944-07-28", tags: ["Drama"], file: "Authors_Playhouse_440728_Two_of_a_Kind.mp3" },
+      { item: "AuthorsPlayhouse", title: "Author's Playhouse: A Miracle in the Rain", date: "1944-07-29", tags: ["Drama"], file: "Authors_Playhouse_440729_A_Miracle_in_the_Rain.mp3" },
+      { item: "AuthorsPlayhouse", title: "Author's Playhouse: Minstrels of the Mist", date: "1944-08-04", tags: ["Drama"], file: "Authors_Playhouse_440804_Minstrels_of_the_Mist.mp3" },
+      { item: "AuthorsPlayhouse", title: "Author's Playhouse: The Old Gordon Place", date: "1944-08-11", tags: ["Drama"], file: "Authors_Playhouse_440811_The_Old_Gordon_Place.mp3" },
+      { item: "AuthorsPlayhouse", title: "Author's Playhouse: Woman's Work", date: "1944-08-18", tags: ["Drama"], file: "Authors_Playhouse_440818_Womans_Work.mp3" },
+      { item: "AuthorsPlayhouse", title: "Author's Playhouse: Southern Exposure", date: "1944-09-15", tags: ["Drama"], file: "Authors_Playhouse_440915_Southern_Exposure.mp3" },
+      { item: "AuthorsPlayhouse", title: "Author's Playhouse: Cry of the Hunted", date: "1944-09-22", tags: ["Drama"], file: "Authors_Playhouse_440922_Cry_of_the_Hunted.mp3" }
     ];
 
     (function () {
@@ -224,8 +245,12 @@
         return isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
       }
 
-      function fileUrl(file) {
-        return "https://archive.org/download/" + encodeURIComponent(ITEM) + "/" + encodeURIComponent(file);
+      function itemOf(t) {
+        return t.item || ITEM;
+      }
+
+      function fileUrl(t) {
+        return "https://archive.org/download/" + encodeURIComponent(itemOf(t)) + "/" + encodeURIComponent(t.file);
       }
 
       function showProgress(p) {
@@ -346,7 +371,7 @@
       audio.addEventListener("error", () => {
         if (currentIdx < 0) return;
         statusEl.innerHTML = 'This episode could not be played here. <a href="https://archive.org/details/' +
-          encodeURIComponent(ITEM) + '" target="_blank" rel="noopener">Open it on archive.org</a>.';
+          encodeURIComponent(itemOf(TITLES[currentIdx])) + '" target="_blank" rel="noopener">Open it on archive.org</a>.';
       });
 
       function markCurrent() {
@@ -361,7 +386,7 @@
         nowEl.textContent = label(t);
         statusEl.textContent = "";
         playBtn.disabled = false;
-        audio.src = fileUrl(t.file);
+        audio.src = fileUrl(t);
         markCurrent();
         audio.play().catch(() => { statusEl.textContent = "Press Play to start."; });
       }
