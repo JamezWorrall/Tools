@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Broadcasts</title>
+  <style>
+    :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--text); line-height:1.5; background:#000 url("../Picsart_26-11-29_11-48-48-859.jpg") 0 0 / 123.75px 64.5px repeat; }
+    .container { max-width:820px; width:calc(100% - 2rem); margin:1.5rem auto; padding:2rem 1.25rem; background:var(--card); border:3px solid #4a4a4e; border-radius:16px; }
+    h1 { font-size:1.8rem; margin:0 0 .25rem; }
+    .back { font-size:.9rem; }
+    .back a, .donate a { color:var(--accent); }
+    .intro, .note { color:var(--muted); margin:0 0 1.5rem; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:1rem; }
+    .card { display:block; background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:1.1rem; text-decoration:none; color:inherit; transition:border-color .15s, transform .15s; }
+    .card:hover, .card:focus { border-color:var(--accent); transform:translateY(-2px); outline:none; }
+    .card h2 { font-size:1.05rem; margin:0 0 .35rem; color:var(--text); }
+    .card p { font-size:.9rem; color:var(--muted); margin:0; }
+    .donate { color:var(--muted); font-size:.95rem; margin-top:2rem; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <p class="back"><a href="../">&larr; Back to home</a></p>
+    <h1>Broadcasts</h1>
+    <p class="intro">Classic radio and television, played in your browser. The recordings stream from the Internet Archive, and this site holds only the searchable list of titles.</p>
+
+    <div class="grid">
+      <a class="card" href="radio/">
+        <h2>Old-Time Radio</h2>
+        <p>Golden-age radio programmes with a radio-and-static player. Search by title or genre.</p>
+      </a>
+      <a class="card" href="tv/">
+        <h2>Classic Television</h2>
+        <p>Early television programmes you can watch in the browser. Search by title or genre.</p>
+      </a>
+    </div>
+
+    <p class="note">More programmes are added over time. Rights are listed on each entry.</p>
+    <p class="donate">
+      Found these useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
+    </p>
+  </main>
+</body>
+</html>
