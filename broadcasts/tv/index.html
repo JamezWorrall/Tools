@@ -74,7 +74,7 @@
   <main class="container">
     <p class="back"><a href="../">&larr; Back to Broadcasts</a></p>
     <h1>Digital Television</h1>
-    <p class="intro">Single television episodes, played in your browser. Pick a title to start.</p>
+    <p class="intro">Single television episodes and films, played in your browser. Pick a title to start.</p>
 
     <section class="player" id="player" aria-label="Television player">
       <div class="frame" id="frame">
@@ -139,10 +139,22 @@
   <script>
     const RIGHTS = "Rights to each programme belong to their respective owners.";
 
-    // Single episodes. The date is the production date and is shown at the end of each title.
+    // Titles. The date is the production date and is shown at the end of each title.
+    // Entries with "url" stream directly from that address. Other entries stream from archive.org item "id".
     const TITLES = [
       { title: "The Honeymooners: sketch on Cavalcade of Stars", date: "1951", tags: ["Comedy", "Variety"],
-        id: "Cavalcade_Of_Stars", file: "Honeymooners_1951.mp4" }
+        id: "Cavalcade_Of_Stars", file: "Honeymooners_1951.mp4" },
+
+      // Films: public domain on Wikimedia Commons, streamed from Commons.
+      { title: "The Big Trees", date: "1952", tags: ["Films"],
+        url: "https://commons.wikimedia.org/wiki/Special:FilePath/The_Big_Trees%2C_1952.ogv",
+        page: "https://commons.wikimedia.org/wiki/File:The_Big_Trees,_1952.ogv" },
+      { title: "The Big Cat", date: "1949", tags: ["Films"],
+        url: "https://commons.wikimedia.org/wiki/Special:FilePath/The_Big_Cat.ogv",
+        page: "https://commons.wikimedia.org/wiki/File:The_Big_Cat.ogv" },
+      { title: "Africa Screams", date: "1949", tags: ["Films"],
+        url: "https://commons.wikimedia.org/wiki/Special:FilePath/Africa_Screams.ogv",
+        page: "https://commons.wikimedia.org/wiki/File:Africa_Screams.ogv" }
     ];
 
     (function () {
@@ -203,7 +215,12 @@
       }
 
       function fileUrl(t) {
+        if (t.url) return t.url;
         return "https://archive.org/download/" + encodeURIComponent(t.id) + "/" + encodeURIComponent(t.file);
+      }
+
+      function pageUrl(t) {
+        return t.page || ("https://archive.org/details/" + encodeURIComponent(t.id));
       }
 
       function showProgress(p) {
@@ -304,9 +321,8 @@
       video.addEventListener("timeupdate", refreshTime);
       video.addEventListener("error", () => {
         if (currentIdx < 0) return;
-        const t = TITLES[currentIdx];
-        statusEl.innerHTML = 'This episode could not be played here. <a href="https://archive.org/details/' +
-          encodeURIComponent(t.id) + '" target="_blank" rel="noopener">Open it on archive.org</a>.';
+        statusEl.innerHTML = 'This title could not be played here. <a href="' + esc(pageUrl(TITLES[currentIdx])) +
+          '" target="_blank" rel="noopener">Open its source page</a>.';
       });
 
       function markCurrent() {
