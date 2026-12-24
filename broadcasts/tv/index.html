@@ -20,7 +20,6 @@
     .placeholder { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; color:var(--muted); padding:1rem; }
     .placeholder.hidden { display:none; }
     .now { margin:.8rem 0 0; text-align:center; font-size:1.05rem; min-height:1.6em; }
-    .now small { display:block; color:var(--muted); font-size:.9rem; }
     .controls { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; margin-top:.8rem; }
     .btn { font:inherit; color:var(--text); background:var(--chip); border:1px solid var(--border); border-radius:8px; padding:.4rem .9rem; cursor:pointer; }
     .btn:hover, .btn:focus { border-color:var(--accent); outline:none; }
@@ -28,18 +27,14 @@
     input[type=range] { flex:1; min-width:90px; accent-color:var(--accent); }
     .vol { flex:0 0 100px; }
     .time { font-variant-numeric:tabular-nums; font-size:.85rem; color:var(--muted); min-width:7em; text-align:right; }
-    .files { list-style:none; padding:0; margin:.8rem 0 0; max-height:14rem; overflow:auto; border-top:1px solid var(--border); }
-    .files button { width:100%; text-align:left; font:inherit; font-size:.92rem; color:var(--text); background:none; border:0; border-bottom:1px solid var(--border); padding:.5rem .3rem; cursor:pointer; }
-    .files button:hover, .files button:focus { background:var(--chip); outline:none; }
-    .files button.current { color:var(--accent); }
 
     input[type=search] { width:100%; padding:.8rem 1rem; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:10px; }
     input[type=search]:focus { outline:2px solid var(--accent); outline-offset:1px; }
     .doc { display:block; width:100%; font:inherit; text-align:left; background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:1.1rem; color:inherit; margin:.75rem 0; cursor:pointer; }
     .doc:hover, .doc:focus { border-color:var(--accent); outline:none; }
-    .doc h2 { font-size:1.1rem; margin:0 0 .2rem; }
-    .doc .year { font-size:.85rem; color:var(--muted); }
-    .doc p { margin:.35rem 0 .6rem; color:var(--muted); font-size:.95rem; }
+    .doc.current { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+    .doc h2 { font-size:1.05rem; margin:0 0 .3rem; }
+    .doc p { margin:.35rem 0 .6rem; color:var(--muted); font-size:.92rem; }
     .doc .rights { font-size:.82rem; margin:.5rem 0 0; }
     .doc .tag { display:inline-block; font-size:.78rem; color:var(--muted); border:1px solid var(--border); border-radius:6px; padding:.1rem .45rem; margin:0 .3rem .3rem 0; }
     .donate { color:var(--muted); margin-top:2rem; }
@@ -49,14 +44,14 @@
   <main class="container">
     <p class="back"><a href="../">&larr; Back to Broadcasts</a></p>
     <h1>Classic Television</h1>
-    <p class="intro">Classic television programmes, played in your browser. Pick a title to start. The video streams from the Internet Archive, so this site only holds the list.</p>
+    <p class="intro">Single television episodes, played in your browser. Pick a title to start. The video streams from the Internet Archive, so this site only holds the list.</p>
 
     <section class="player" aria-label="Television player">
       <div class="screen">
         <video id="video" playsinline preload="metadata"></video>
         <div class="placeholder" id="placeholder">Pick a title below to start watching.</div>
       </div>
-      <p class="now"><span id="nowTitle"></span><small id="nowFile"></small></p>
+      <p class="now" id="now" aria-live="polite"></p>
 
       <div class="controls">
         <button class="btn" id="playBtn" type="button" disabled>Play</button>
@@ -66,32 +61,28 @@
       <div class="controls">
         <span class="time" style="text-align:left">Volume</span>
         <input type="range" id="vol" class="vol" min="0" max="1" step="0.05" value="0.8" aria-label="Volume">
-        <button class="btn" id="fsBtn" type="button" disabled>Full screen</button>
+        <button class="btn" id="fsBtn" type="button">Full screen</button>
       </div>
       <p class="note" id="status" role="status"></p>
-      <ol class="files" id="files"></ol>
     </section>
 
-    <input type="search" id="q" placeholder="Search titles, e.g. variety or 1950s" autocomplete="off" aria-label="Search titles">
+    <input type="search" id="q" placeholder="Search titles, e.g. Honeymooners or 1951" autocomplete="off" aria-label="Search titles">
     <p class="count" id="count"></p>
     <div id="titles"></div>
 
-    <p class="note">More programmes are added over time. Rights are listed on each entry; check them before reusing any programme.</p>
+    <p class="note">More episodes are added over time. Rights are listed on each title; check them before reusing any programme.</p>
     <p class="donate">
       Found these useful? <a href="https://paypal.me/Jamesallanworrall04" target="_blank" rel="noopener">Buy me a coffee</a>.
     </p>
   </main>
 
   <script>
+    const RIGHTS = "The item page shows no rights statement. Check it before relying on this episode.";
+
+    // Single episodes. The date is the production date and is shown at the end of each title.
     const TITLES = [
-      {
-        title: "Cavalcade of Stars",
-        id: "Cavalcade_Of_Stars",
-        year: "1949–1952",
-        desc: "DuMont's variety show, where the first Honeymooners sketches aired in 1951.",
-        tags: ["Variety", "Classic TV"],
-        rights: "Uploaded to the Classic TV collection on archive.org. The rights statement is not confirmed, so check the item page before relying on it."
-      }
+      { title: "The Honeymooners: sketch on Cavalcade of Stars", date: "1951", tags: ["Comedy", "Variety"],
+        id: "Cavalcade_Of_Stars", file: "Honeymooners_1951.mp4" }
     ];
 
     (function () {
@@ -102,22 +93,22 @@
       const vol = document.getElementById("vol");
       const fsBtn = document.getElementById("fsBtn");
       const time = document.getElementById("time");
-      const nowTitle = document.getElementById("nowTitle");
-      const nowFile = document.getElementById("nowFile");
+      const nowEl = document.getElementById("now");
       const statusEl = document.getElementById("status");
-      const filesEl = document.getElementById("files");
       const q = document.getElementById("q");
       const count = document.getElementById("count");
       const titlesEl = document.getElementById("titles");
 
-      let current = null;
-      let currentFiles = [];
-      let fileIndex = -1;
+      let currentIdx = -1;
 
       video.volume = parseFloat(vol.value);
 
       function esc(s) {
         return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      function label(t) {
+        return t.title + " (" + t.date + ")";
       }
 
       function fmt(s) {
@@ -129,86 +120,31 @@
         return h ? h + ":" + pad(m) + ":" + pad(sec) : m + ":" + pad(sec);
       }
 
-      function fileUrl(id, name) {
-        return "https://archive.org/download/" + encodeURIComponent(id) + "/" + name.split("/").map(encodeURIComponent).join("/");
-      }
-
-      // Prefer H.264, then MPEG-4, then Ogg/WebM. Use one tier only, so the same episode is not listed twice.
-      function pickFiles(files) {
-        const vids = files.filter((f) => /h\.264|mpeg4|ogg video|webm/i.test(f.format || ""));
-        const tiers = [/h\.264/i, /mpeg4/i, /ogg video|webm/i];
-        for (const re of tiers) {
-          const pick = vids.filter((f) => re.test(f.format || ""));
-          if (pick.length) {
-            return pick
-              .map((f) => ({ name: f.name, label: f.name.replace(/\.[^.]+$/, "") }))
-              .sort((a, b) => a.label.localeCompare(b.label));
-          }
-        }
-        return [];
+      function fileUrl(t) {
+        return "https://archive.org/download/" + encodeURIComponent(t.id) + "/" + encodeURIComponent(t.file);
       }
 
       function markCurrent() {
-        filesEl.querySelectorAll("button[data-i]").forEach((b) => {
-          b.classList.toggle("current", Number(b.dataset.i) === fileIndex);
+        titlesEl.querySelectorAll("button[data-i]").forEach((b) => {
+          b.classList.toggle("current", Number(b.dataset.i) === currentIdx);
         });
       }
 
-      function renderFiles() {
-        filesEl.innerHTML = currentFiles.map((f, i) =>
-          '<li><button type="button" data-i="' + i + '">' + esc(f.label) + '</button></li>'
-        ).join("");
-        markCurrent();
-      }
-
-      function playFile(i) {
-        if (i < 0 || i >= currentFiles.length) return;
-        fileIndex = i;
-        const f = currentFiles[i];
-        video.src = fileUrl(current.id, f.name);
+      function playTitle(i) {
+        const t = TITLES[i];
+        currentIdx = i;
+        nowEl.textContent = label(t);
+        statusEl.textContent = "";
         placeholder.classList.add("hidden");
-        nowFile.textContent = f.label;
+        playBtn.disabled = false;
+        fsBtn.disabled = false;
+        video.src = fileUrl(t);
         markCurrent();
         video.play().catch(() => { statusEl.textContent = "Press Play to start."; });
       }
 
-      async function loadItem(item) {
-        current = item;
-        currentFiles = [];
-        fileIndex = -1;
-        video.pause();
-        video.removeAttribute("src");
-        video.load();
-        placeholder.classList.remove("hidden");
-        placeholder.textContent = "Loading…";
-        nowTitle.textContent = item.title;
-        nowFile.textContent = "";
-        filesEl.innerHTML = "";
-        playBtn.disabled = true;
-        fsBtn.disabled = true;
-        seek.disabled = true;
-        statusEl.textContent = "Loading the episodes…";
-        try {
-          const res = await fetch("https://archive.org/metadata/" + encodeURIComponent(item.id));
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          const meta = await res.json();
-          currentFiles = pickFiles(meta.files || []);
-          if (!currentFiles.length) throw new Error("no video files");
-          renderFiles();
-          statusEl.textContent = currentFiles.length + " episode(s). Pick one, or press Play to start the first.";
-          playBtn.disabled = false;
-          fsBtn.disabled = false;
-          placeholder.textContent = "Pick a title below to start watching.";
-          playFile(0);
-        } catch (e) {
-          placeholder.textContent = "Could not load this title here.";
-          statusEl.innerHTML = '<a href="https://archive.org/details/' + encodeURIComponent(item.id) +
-            '" target="_blank" rel="noopener">Open it on archive.org</a>.';
-        }
-      }
-
       playBtn.addEventListener("click", () => {
-        if (!video.getAttribute("src")) return;
+        if (currentIdx < 0) return;
         if (video.paused) video.play(); else video.pause();
       });
 
@@ -219,9 +155,6 @@
 
       video.addEventListener("play", () => { playBtn.textContent = "Pause"; });
       video.addEventListener("pause", () => { playBtn.textContent = "Play"; });
-      video.addEventListener("ended", () => {
-        if (fileIndex + 1 < currentFiles.length) playFile(fileIndex + 1);
-      });
       video.addEventListener("loadedmetadata", () => {
         seek.max = isFinite(video.duration) ? video.duration : 0;
         seek.disabled = !isFinite(video.duration);
@@ -232,43 +165,39 @@
         time.textContent = fmt(video.currentTime) + " / " + fmt(video.duration);
       });
       video.addEventListener("error", () => {
-        if (!video.getAttribute("src")) return;
-        statusEl.textContent = "This episode could not be played in your browser. Try another one from the list.";
+        if (currentIdx < 0) return;
+        const t = TITLES[currentIdx];
+        statusEl.innerHTML = 'This episode could not be played here. <a href="https://archive.org/details/' +
+          encodeURIComponent(t.id) + '" target="_blank" rel="noopener">Open it on archive.org</a>.';
       });
 
       seek.addEventListener("input", () => { video.currentTime = Number(seek.value); });
       vol.addEventListener("input", () => { video.volume = Number(vol.value); });
-      filesEl.addEventListener("click", (e) => {
-        const b = e.target.closest("button[data-i]");
-        if (b) playFile(Number(b.dataset.i));
-      });
 
       function matches(t, term) {
         if (!term) return true;
-        const hay = [t.title, t.year, t.desc].concat(t.tags).join(" ").toLowerCase();
+        const hay = [t.title, t.date].concat(t.tags).join(" ").toLowerCase();
         return term.split(/\s+/).every((w) => hay.includes(w));
       }
 
       function renderTitles() {
         const term = q.value.trim().toLowerCase();
-        const hits = TITLES.filter((t) => matches(t, term));
+        const hits = TITLES.map((t, i) => ({ t, i })).filter((x) => matches(x.t, term));
         count.textContent = hits.length
           ? "Showing " + hits.length + " of " + TITLES.length + " titles"
           : "No titles match. Try a shorter word.";
-        titlesEl.innerHTML = hits.map((t) =>
-          '<button type="button" class="doc" data-i="' + TITLES.indexOf(t) + '">' +
-            '<h2>' + esc(t.title) + '</h2>' +
-            '<div class="year">' + esc(t.year) + '</div>' +
-            '<p>' + esc(t.desc) + '</p>' +
-            t.tags.map((x) => '<span class="tag">' + esc(x) + '</span>').join("") +
-            '<p class="rights">Rights: ' + esc(t.rights) + '</p>' +
+        titlesEl.innerHTML = hits.map((x) =>
+          '<button type="button" class="doc' + (x.i === currentIdx ? ' current' : '') + '" data-i="' + x.i + '">' +
+            '<h2>' + esc(label(x.t)) + '</h2>' +
+            x.t.tags.map((g) => '<span class="tag">' + esc(g) + '</span>').join("") +
+            '<p class="rights">Rights: ' + esc(RIGHTS) + '</p>' +
           '</button>'
         ).join("");
       }
 
       titlesEl.addEventListener("click", (e) => {
         const b = e.target.closest("button[data-i]");
-        if (b) loadItem(TITLES[Number(b.dataset.i)]);
+        if (b) playTitle(Number(b.dataset.i));
       });
       q.addEventListener("input", renderTitles);
 
