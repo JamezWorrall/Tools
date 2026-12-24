@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Classic Television</title>
   <style>
-    :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --chip:#2a2a2d; }
+    :root { --bg:#161617; --card:#1f1f21; --text:#ececea; --muted:#9a9a94; --accent:#6d9bff; --border:#3a3a3d; --chip:#2a2a2d; --bar:#18181a; }
     * { box-sizing: border-box; }
     body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--text); line-height:1.5; background:#000; }
     .container { max-width:820px; width:calc(100% - 2rem); margin:1.5rem auto; padding:2rem 1.25rem; background:var(--card); border:3px solid #4a4a4e; border-radius:16px; }
@@ -14,29 +14,59 @@
     h1 { font-size:1.8rem; margin:.4rem 0 .25rem; }
     .intro, .note, .count { color:var(--muted); margin:0 0 1rem; }
 
-    .player { background:#000; border:1px solid var(--border); border-radius:12px; padding:1rem; margin:1rem 0 1.5rem; }
-    .screen { position:relative; width:100%; aspect-ratio:16 / 9; background:#000; border-radius:8px; overflow:hidden; }
-    .screen video { position:absolute; inset:0; width:100%; height:100%; background:#000; }
+    /* Player: a rectangular frame with a control bar attached beneath it. */
+    .player { margin:1rem 0 1.5rem; }
+    .frame { position:relative; width:100%; aspect-ratio:16 / 9; background:#000; border:1px solid var(--border); border-bottom:0; overflow:hidden; }
+    .frame video { position:absolute; inset:0; width:100%; height:100%; background:#000; }
     .placeholder { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; color:var(--muted); padding:1rem; }
     .placeholder.hidden { display:none; }
-    .now { margin:.8rem 0 0; text-align:center; font-size:1.05rem; min-height:1.6em; }
-    .controls { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; margin-top:.8rem; }
-    .btn { font:inherit; color:var(--text); background:var(--chip); border:1px solid var(--border); border-radius:8px; padding:.4rem .9rem; cursor:pointer; }
-    .btn:hover, .btn:focus { border-color:var(--accent); outline:none; }
-    .btn:disabled { opacity:.45; cursor:default; }
-    input[type=range] { flex:1; min-width:90px; accent-color:var(--accent); }
-    .vol { flex:0 0 100px; }
-    .time { font-variant-numeric:tabular-nums; font-size:.85rem; color:var(--muted); min-width:7em; text-align:right; }
+    .bar { background:var(--bar); border:1px solid var(--border); padding:.5rem .7rem .4rem; }
+    .seekrow, .toolrow { display:flex; align-items:center; gap:.5rem; }
+    .toolrow { margin-top:.2rem; }
+    .icon-btn { width:38px; height:38px; flex:0 0 38px; display:inline-flex; align-items:center; justify-content:center; background:none; border:0; color:var(--text); border-radius:6px; cursor:pointer; padding:0; }
+    .icon-btn:hover, .icon-btn:focus-visible { background:var(--chip); outline:none; }
+    .icon-btn svg { width:22px; height:22px; fill:currentColor; }
+    .icon-btn:disabled { opacity:.4; cursor:default; }
+    .seek { flex:1; height:30px; display:flex; align-items:center; cursor:pointer; touch-action:none; outline:none; }
+    .seek:focus-visible .track { box-shadow:0 0 0 2px var(--accent); }
+    .track { position:relative; width:100%; height:6px; background:#3a3a3d; border-radius:3px; }
+    .fill { position:absolute; left:0; top:0; bottom:0; width:0; background:var(--accent); border-radius:3px; }
+    .knob { position:absolute; top:50%; left:0; width:16px; height:16px; border-radius:50%; background:#fff; transform:translate(-50%, -50%); box-shadow:0 0 0 2px rgba(0,0,0,.4); }
+    .time { font-variant-numeric:tabular-nums; font-size:.8rem; color:var(--muted); white-space:nowrap; }
+    .vol-wrap { display:flex; align-items:center; }
+    .vol-slide { width:0; overflow:hidden; transition:width .2s ease; display:flex; align-items:center; }
+    .vol-wrap.open .vol-slide { width:130px; }
+    .vol-slide input { width:120px; margin-left:.3rem; accent-color:var(--accent); }
+    .speed-wrap { position:relative; }
+    .txt-btn { min-width:52px; height:38px; font:inherit; font-size:.9rem; color:var(--text); background:none; border:0; border-radius:6px; cursor:pointer; }
+    .txt-btn:hover, .txt-btn:focus-visible { background:var(--chip); outline:none; }
+    .speed-menu { position:absolute; bottom:44px; left:0; background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:.3rem; display:flex; flex-direction:column; min-width:96px; z-index:5; }
+    .speed-menu[hidden] { display:none; }
+    .speed-menu button { font:inherit; color:var(--text); background:none; border:0; text-align:left; padding:.35rem .6rem; border-radius:5px; cursor:pointer; }
+    .speed-menu button:hover, .speed-menu button.on { background:var(--chip); color:var(--accent); }
+    .toolrow .fs { margin-left:auto; }
+    .now { margin:.7rem 0 0; text-align:center; font-size:1.05rem; min-height:1.6em; }
 
-    input[type=search] { width:100%; padding:.8rem 1rem; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:10px; }
-    input[type=search]:focus { outline:2px solid var(--accent); outline-offset:1px; }
-    .doc { display:block; width:100%; font:inherit; text-align:left; background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:1.1rem; color:inherit; margin:.75rem 0; cursor:pointer; }
-    .doc:hover, .doc:focus { border-color:var(--accent); outline:none; }
-    .doc.current { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
-    .doc h2 { font-size:1.05rem; margin:0 0 .3rem; }
-    .doc p { margin:.35rem 0 .6rem; color:var(--muted); font-size:.92rem; }
-    .doc .rights { font-size:.82rem; margin:.5rem 0 0; }
-    .doc .tag { display:inline-block; font-size:.78rem; color:var(--muted); border:1px solid var(--border); border-radius:6px; padding:.1rem .45rem; margin:0 .3rem .3rem 0; }
+    /* Full screen: the frame fills the screen and the bar stays under it. */
+    .player:fullscreen { display:flex; flex-direction:column; background:#000; margin:0; padding:0; width:100%; height:100%; max-width:none; }
+    .player:fullscreen .frame { flex:1 1 auto; aspect-ratio:auto; min-height:0; height:auto; border:0; }
+    .player:fullscreen .bar { border:0; }
+    .player:fullscreen .now, .player:fullscreen .note { display:none; }
+
+    /* Title list: one search row, one scrollable list. */
+    .search-row { display:flex; gap:.5rem; }
+    input[type=search] { flex:1; min-width:0; padding:.75rem 1rem; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:10px; }
+    input[type=search]:focus, select:focus { outline:2px solid var(--accent); outline-offset:1px; }
+    select { font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:.7rem .6rem; }
+    .list { max-height:min(60vh, 520px); overflow-y:auto; border:1px solid var(--border); border-radius:12px; margin-top:.6rem; background:var(--bg); }
+    .row { display:block; width:100%; font:inherit; text-align:left; background:none; border:0; border-bottom:1px solid var(--border); color:inherit; padding:.8rem 1rem; cursor:pointer; }
+    .row:last-child { border-bottom:0; }
+    .row:hover, .row:focus-visible { background:var(--chip); outline:none; }
+    .row.current { box-shadow:inset 3px 0 0 var(--accent); }
+    .row .name { font-size:1rem; }
+    .row .meta { font-size:.82rem; color:var(--muted); margin-top:.15rem; }
+    .row .rights { font-size:.78rem; color:var(--muted); margin-top:.15rem; }
+    .empty { padding:1rem; color:var(--muted); }
     .donate { color:var(--muted); margin-top:2rem; }
   </style>
 </head>
@@ -46,29 +76,59 @@
     <h1>Classic Television</h1>
     <p class="intro">Single television episodes, played in your browser. Pick a title to start. The video streams from the Internet Archive, so this site only holds the list.</p>
 
-    <section class="player" aria-label="Television player">
-      <div class="screen">
+    <section class="player" id="player" aria-label="Television player">
+      <div class="frame" id="frame">
         <video id="video" playsinline preload="metadata"></video>
         <div class="placeholder" id="placeholder">Pick a title below to start watching.</div>
       </div>
+      <div class="bar">
+        <div class="seekrow">
+          <button class="icon-btn" id="playBtn" type="button" disabled aria-label="Play"></button>
+          <div class="seek" id="seek" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="track">
+              <div class="fill" id="fill"></div>
+              <div class="knob" id="knob"></div>
+            </div>
+          </div>
+          <span class="time" id="time">0:00 / 0:00</span>
+        </div>
+        <div class="toolrow">
+          <div class="vol-wrap" id="volWrap">
+            <button class="icon-btn" id="volBtn" type="button" aria-label="Volume" aria-expanded="false"></button>
+            <div class="vol-slide">
+              <input type="range" id="vol" min="0" max="1" step="0.05" value="0.8" aria-label="Volume">
+            </div>
+          </div>
+          <div class="speed-wrap" id="speedWrap">
+            <button class="txt-btn" id="speedBtn" type="button" aria-label="Playback speed" aria-expanded="false">1x</button>
+            <div class="speed-menu" id="speedMenu" hidden>
+              <button type="button" data-rate="0.5">0.5x</button>
+              <button type="button" data-rate="0.75">0.75x</button>
+              <button type="button" data-rate="1" class="on">1x</button>
+              <button type="button" data-rate="1.25">1.25x</button>
+              <button type="button" data-rate="1.5">1.5x</button>
+              <button type="button" data-rate="2">2x</button>
+            </div>
+          </div>
+          <button class="icon-btn fs" id="fsBtn" type="button" aria-label="Full screen"></button>
+        </div>
+      </div>
       <p class="now" id="now" aria-live="polite"></p>
-
-      <div class="controls">
-        <button class="btn" id="playBtn" type="button" disabled>Play</button>
-        <input type="range" id="seek" min="0" max="0" step="0.1" value="0" aria-label="Seek" disabled>
-        <span class="time" id="time">0:00 / 0:00</span>
-      </div>
-      <div class="controls">
-        <span class="time" style="text-align:left">Volume</span>
-        <input type="range" id="vol" class="vol" min="0" max="1" step="0.05" value="0.8" aria-label="Volume">
-        <button class="btn" id="fsBtn" type="button">Full screen</button>
-      </div>
       <p class="note" id="status" role="status"></p>
     </section>
 
-    <input type="search" id="q" placeholder="Search titles, e.g. Honeymooners or 1951" autocomplete="off" aria-label="Search titles">
-    <p class="count" id="count"></p>
-    <div id="titles"></div>
+    <section class="finder" aria-label="Titles">
+      <div class="search-row">
+        <input type="search" id="q" aria-label="Search titles" placeholder="Search" autocomplete="off">
+        <select id="by" aria-label="Search by">
+          <option value="all">All</option>
+          <option value="title">Title</option>
+          <option value="tag">Label or tag</option>
+        </select>
+      </div>
+      <p class="count" id="count"></p>
+      <div class="list" id="titles"></div>
+    </section>
 
     <p class="note">More episodes are added over time. Rights are listed on each title; check them before reusing any programme.</p>
     <p class="donate">
@@ -86,21 +146,39 @@
     ];
 
     (function () {
+      const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+      const ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+      const ICON_VOL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
+      const ICON_FS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>';
+
+      const player = document.getElementById("player");
       const video = document.getElementById("video");
       const placeholder = document.getElementById("placeholder");
       const playBtn = document.getElementById("playBtn");
-      const seek = document.getElementById("seek");
+      const seekEl = document.getElementById("seek");
+      const fillEl = document.getElementById("fill");
+      const knobEl = document.getElementById("knob");
+      const timeEl = document.getElementById("time");
+      const volWrap = document.getElementById("volWrap");
+      const volBtn = document.getElementById("volBtn");
       const vol = document.getElementById("vol");
+      const speedWrap = document.getElementById("speedWrap");
+      const speedBtn = document.getElementById("speedBtn");
+      const speedMenu = document.getElementById("speedMenu");
       const fsBtn = document.getElementById("fsBtn");
-      const time = document.getElementById("time");
       const nowEl = document.getElementById("now");
       const statusEl = document.getElementById("status");
       const q = document.getElementById("q");
-      const count = document.getElementById("count");
-      const titlesEl = document.getElementById("titles");
+      const by = document.getElementById("by");
+      const countEl = document.getElementById("count");
+      const listEl = document.getElementById("titles");
+
+      playBtn.innerHTML = ICON_PLAY;
+      volBtn.innerHTML = ICON_VOL;
+      fsBtn.innerHTML = ICON_FS;
 
       let currentIdx = -1;
-
+      let dragging = false;
       video.volume = parseFloat(vol.value);
 
       function esc(s) {
@@ -120,12 +198,119 @@
         return h ? h + ":" + pad(m) + ":" + pad(sec) : m + ":" + pad(sec);
       }
 
+      function dur() {
+        return isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+      }
+
       function fileUrl(t) {
         return "https://archive.org/download/" + encodeURIComponent(t.id) + "/" + encodeURIComponent(t.file);
       }
 
+      function showProgress(p) {
+        const pc = (p * 100) + "%";
+        fillEl.style.width = pc;
+        knobEl.style.left = pc;
+        seekEl.setAttribute("aria-valuenow", String(Math.round(p * 100)));
+      }
+
+      function refreshTime() {
+        timeEl.textContent = fmt(video.currentTime) + " / " + fmt(dur());
+        if (!dragging && dur()) showProgress(video.currentTime / dur());
+      }
+
+      // Seek bar: click, or drag the knob. The video moves when the pointer is released.
+      function pctFromX(x) {
+        const r = seekEl.getBoundingClientRect();
+        return Math.min(1, Math.max(0, (x - r.left) / r.width));
+      }
+
+      seekEl.addEventListener("pointerdown", (e) => {
+        if (currentIdx < 0 || !dur()) return;
+        dragging = true;
+        seekEl.setPointerCapture(e.pointerId);
+        showProgress(pctFromX(e.clientX));
+      });
+      seekEl.addEventListener("pointermove", (e) => {
+        if (dragging) showProgress(pctFromX(e.clientX));
+      });
+      seekEl.addEventListener("pointerup", (e) => {
+        if (!dragging) return;
+        dragging = false;
+        const p = pctFromX(e.clientX);
+        video.currentTime = p * dur();
+        showProgress(p);
+        refreshTime();
+      });
+      seekEl.addEventListener("pointercancel", () => { dragging = false; refreshTime(); });
+      seekEl.addEventListener("keydown", (e) => {
+        if (!dur()) return;
+        if (e.key === "ArrowRight") video.currentTime = Math.min(dur(), video.currentTime + 5);
+        else if (e.key === "ArrowLeft") video.currentTime = Math.max(0, video.currentTime - 5);
+        else return;
+        e.preventDefault();
+        refreshTime();
+      });
+
+      playBtn.addEventListener("click", () => {
+        if (currentIdx < 0) return;
+        if (video.paused) video.play(); else video.pause();
+      });
+
+      volBtn.addEventListener("click", () => {
+        const open = volWrap.classList.toggle("open");
+        volBtn.setAttribute("aria-expanded", String(open));
+      });
+      vol.addEventListener("input", () => {
+        video.volume = Number(vol.value);
+        video.muted = Number(vol.value) === 0;
+      });
+
+      speedBtn.addEventListener("click", () => {
+        const hidden = speedMenu.hidden;
+        speedMenu.hidden = !hidden;
+        speedBtn.setAttribute("aria-expanded", String(hidden));
+      });
+      speedMenu.addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-rate]");
+        if (!b) return;
+        const rate = Number(b.dataset.rate);
+        video.playbackRate = rate;
+        speedBtn.textContent = rate + "x";
+        speedMenu.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+        speedMenu.hidden = true;
+        speedBtn.setAttribute("aria-expanded", "false");
+      });
+      document.addEventListener("click", (e) => {
+        if (!speedWrap.contains(e.target)) {
+          speedMenu.hidden = true;
+          speedBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+
+      fsBtn.addEventListener("click", () => {
+        if (document.fullscreenElement) {
+          document.exitFullscreen();
+        } else if (player.requestFullscreen) {
+          player.requestFullscreen();
+        } else if (video.webkitEnterFullscreen) {
+          video.webkitEnterFullscreen();
+        }
+      });
+
+      video.addEventListener("play", () => { playBtn.innerHTML = ICON_PAUSE; playBtn.setAttribute("aria-label", "Pause"); });
+      video.addEventListener("pause", () => { playBtn.innerHTML = ICON_PLAY; playBtn.setAttribute("aria-label", "Play"); });
+      video.addEventListener("ended", () => { playBtn.innerHTML = ICON_PLAY; playBtn.setAttribute("aria-label", "Play"); });
+      video.addEventListener("loadedmetadata", refreshTime);
+      video.addEventListener("timeupdate", refreshTime);
+      video.addEventListener("error", () => {
+        if (currentIdx < 0) return;
+        const t = TITLES[currentIdx];
+        statusEl.innerHTML = 'This episode could not be played here. <a href="https://archive.org/details/' +
+          encodeURIComponent(t.id) + '" target="_blank" rel="noopener">Open it on archive.org</a>.';
+      });
+
       function markCurrent() {
-        titlesEl.querySelectorAll("button[data-i]").forEach((b) => {
+        listEl.querySelectorAll("button[data-i]").forEach((b) => {
           b.classList.toggle("current", Number(b.dataset.i) === currentIdx);
         });
       }
@@ -143,63 +328,39 @@
         video.play().catch(() => { statusEl.textContent = "Press Play to start."; });
       }
 
-      playBtn.addEventListener("click", () => {
-        if (currentIdx < 0) return;
-        if (video.paused) video.play(); else video.pause();
-      });
-
-      fsBtn.addEventListener("click", () => {
-        if (video.requestFullscreen) video.requestFullscreen();
-        else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
-      });
-
-      video.addEventListener("play", () => { playBtn.textContent = "Pause"; });
-      video.addEventListener("pause", () => { playBtn.textContent = "Play"; });
-      video.addEventListener("loadedmetadata", () => {
-        seek.max = isFinite(video.duration) ? video.duration : 0;
-        seek.disabled = !isFinite(video.duration);
-        time.textContent = fmt(video.currentTime) + " / " + fmt(video.duration);
-      });
-      video.addEventListener("timeupdate", () => {
-        seek.value = video.currentTime;
-        time.textContent = fmt(video.currentTime) + " / " + fmt(video.duration);
-      });
-      video.addEventListener("error", () => {
-        if (currentIdx < 0) return;
-        const t = TITLES[currentIdx];
-        statusEl.innerHTML = 'This episode could not be played here. <a href="https://archive.org/details/' +
-          encodeURIComponent(t.id) + '" target="_blank" rel="noopener">Open it on archive.org</a>.';
-      });
-
-      seek.addEventListener("input", () => { video.currentTime = Number(seek.value); });
-      vol.addEventListener("input", () => { video.volume = Number(vol.value); });
-
-      function matches(t, term) {
+      function matches(t, term, mode) {
         if (!term) return true;
-        const hay = [t.title, t.date].concat(t.tags).join(" ").toLowerCase();
+        const fields = mode === "title" ? [t.title, t.date]
+          : mode === "tag" ? t.tags
+          : [t.title, t.date].concat(t.tags);
+        const hay = fields.join(" ").toLowerCase();
         return term.split(/\s+/).every((w) => hay.includes(w));
       }
 
       function renderTitles() {
         const term = q.value.trim().toLowerCase();
-        const hits = TITLES.map((t, i) => ({ t, i })).filter((x) => matches(x.t, term));
-        count.textContent = hits.length
+        const mode = by.value;
+        const hits = TITLES.map((t, i) => ({ t, i })).filter((x) => matches(x.t, term, mode));
+        countEl.textContent = hits.length
           ? "Showing " + hits.length + " of " + TITLES.length + " titles"
-          : "No titles match. Try a shorter word.";
-        titlesEl.innerHTML = hits.map((x) =>
-          '<button type="button" class="doc' + (x.i === currentIdx ? ' current' : '') + '" data-i="' + x.i + '">' +
-            '<h2>' + esc(label(x.t)) + '</h2>' +
-            x.t.tags.map((g) => '<span class="tag">' + esc(g) + '</span>').join("") +
-            '<p class="rights">Rights: ' + esc(RIGHTS) + '</p>' +
-          '</button>'
-        ).join("");
+          : "";
+        listEl.innerHTML = hits.length
+          ? hits.map((x) =>
+              '<button type="button" class="row' + (x.i === currentIdx ? ' current' : '') + '" data-i="' + x.i + '">' +
+                '<div class="name">' + esc(label(x.t)) + '</div>' +
+                '<div class="meta">' + esc(x.t.tags.join(" · ")) + '</div>' +
+                '<div class="rights">Rights: ' + esc(RIGHTS) + '</div>' +
+              '</button>'
+            ).join("")
+          : '<div class="empty">No titles match. Try a shorter word, or change the search option.</div>';
       }
 
-      titlesEl.addEventListener("click", (e) => {
+      listEl.addEventListener("click", (e) => {
         const b = e.target.closest("button[data-i]");
         if (b) playTitle(Number(b.dataset.i));
       });
       q.addEventListener("input", renderTitles);
+      by.addEventListener("change", renderTitles);
 
       renderTitles();
     })();
