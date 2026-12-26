@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Black Powder</title>
+<style>
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  :root {
+    --bg: #111318;
+    --panel: #1b1e26;
+    --panel-2: #242833;
+    --line: #333946;
+    --text: #e6e8ee;
+    --muted: #8b92a3;
+    --accent: #ffd54a;
+    --blue: #2f74d0;
+    --red: #c83a3a;
+  }
+  html, body { margin: 0; height: 100%; }
+  body { font: 14px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; overflow: hidden; -webkit-user-select: none; user-select: none; }
+
+  /* ----- Top bar ----- */
+  #top { background: var(--panel); border-bottom: 1px solid var(--line); padding: 6px 8px; display: flex; flex-direction: column; gap: 6px; flex: none; }
+  .bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .brand { font-weight: 600; letter-spacing: .02em; color: var(--muted); font-size: 12px; text-transform: uppercase; margin-right: 2px; }
+  .spacer { flex: 1; }
+
+  button {
+    height: 36px; padding: 0 12px; border-radius: 8px;
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--line); font: inherit; font-size: 14px; font-weight: 500;
+    cursor: pointer; touch-action: manipulation; white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+    transition: background .12s, border-color .12s;
+  }
+  button:active { transform: scale(.97); }
+  button:disabled { opacity: .35; cursor: default; transform: none; }
+  button.ghost { background: transparent; }
+
+  select { height: 36px; padding: 0 10px; border-radius: 8px; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); font: inherit; font-size: 14px; max-width: 170px; }
+  .side { display: inline-flex; align-items: center; gap: 7px; padding: 0 14px; }
+  .side::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+  .side.blue { --c: var(--blue); }
+  .side.red { --c: var(--red); }
+  .side.active.blue { background: var(--blue); border-color: #5b93e0; color: #fff; }
+  .side.active.red { background: var(--red); border-color: #e06060; color: #fff; }
+  .side.active::before { background: #fff; }
+
+  .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .chip { height: 32px; padding: 0 12px; border-radius: 16px; font-size: 14px; }
+  .chip.active { border-color: var(--accent); color: var(--accent); background: rgba(255,213,74,.08); }
+  .chip-label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin-right: 2px; }
+
+  /* ----- Map stage ----- */
+  #stage { flex: 1; min-height: 0; position: relative; overflow: hidden; padding: 4px; touch-action: none; }
+  #world { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transform-origin: 50% 50%; will-change: transform; }
+  #map { position: relative; min-width: 0; max-width: 100%; line-height: 0; }
+  #mapimg { display: block; border-radius: 4px; }
+  #blank { background: #3b4a2f; color: #cfd6c0; border-radius: 8px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; font-size: 15px; line-height: 1.5; }
+
+  #status { position: absolute; top: 8px; left: 8px; right: 8px; padding: 5px 10px; background: rgba(17,19,24,.8); border: 1px solid var(--line); border-radius: 8px; color: var(--muted); font-size: 13px; pointer-events: none; z-index: 3; }
+
+  /* ----- Bottom dock (only when a unit is selected) ----- */
+  #dock { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 5px; background: rgba(27,30,38,.96); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.45); max-width: calc(100% - 16px); flex-wrap: wrap; justify-content: center; z-index: 3; }
+  #dock .name { font-size: 13px; color: var(--muted); padding: 0 8px 0 6px; border-right: 1px solid var(--line); margin-right: 2px; white-space: nowrap; }
+  #dock .name b { color: var(--text); font-weight: 600; }
+  #dock .name .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+  button.danger { color: #ffb3b3; }
+
+  /* ----- Screenshot preview ----- */
+  #shot { position: fixed; inset: 0; background: rgba(0,0,0,.8); display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+  .shot-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; max-width: 100%; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  #shotImg { max-width: 100%; max-height: 70dvh; border-radius: 6px; -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; }
+  .shot-card p { margin: 0; color: var(--muted); font-size: 13px; text-align: center; }
+
+  /* ----- Units (sized for touch) ----- */
+  .unit { position: absolute; width: 15px; height: 9px; margin: -4.5px 0 0 -7.5px; touch-action: none; }
+  .body { position: relative; width: 100%; height: 100%; }
+  .body svg { width: 100%; height: 100%; overflow: visible; display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
+  .unit.selected .body svg { filter: drop-shadow(0 0 2px var(--accent)) drop-shadow(0 0 2px var(--accent)); }
+  .handle { position: absolute; left: 50%; top: -20px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--accent); border: 2px solid #222; display: none; touch-action: none; }
+  .unit.selected .handle { display: block; }
+  .label { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); white-space: nowrap; font-size: 13px; background: rgba(0,0,0,.65); padding: 0 5px; border-radius: 4px; pointer-events: none; line-height: 1.4; }
+</style>
+</head>
+<body>
+<header id="top">
+  <div class="bar">
+    <span class="brand">Black Powder</span>
+    <button class="side blue" data-side="blue">Blue</button>
+    <button class="side red" data-side="red">Red</button>
+    <span class="spacer"></span>
+    <select id="mapSelect" aria-label="Choose map">
+      <option value="">Blank board</option>
+      <option value="maps/chateau.jpg">Chateau gardens</option>
+      <option value="maps/farmstead-hills.jpg">Farmstead hills</option>
+      <option value="maps/walled-village.jpg">Walled village</option>
+      <option value="maps/hilltop-castle.jpg">Hilltop castle</option>
+      <option value="maps/forest-farmsteads.jpg">Forest farmsteads</option>
+      <option value="maps/coastal-village.jpg">Coastal village</option>
+      <option value="maps/river-crossing.jpg">River crossing</option>
+      <option value="maps/fortified-gorge.jpg">Fortified gorge</option>
+    </select>
+    <button class="ghost" id="fitBtn">Reset view</button>
+    <button class="ghost" id="shotBtn">Screenshot</button>
+    <button class="ghost" id="clearBtn">Clear</button>
+  </div>
+  <div class="row" id="groupRow" hidden></div>
+  <div class="row" id="unitRow" hidden></div>
+</header>
+<div id="stage">
+  <div id="world">
+    <div id="map">
+      <div id="blank">Choose a map from the menu, or pick a side to start placing units on a blank board.</div>
+      <img id="mapimg" alt="Map" hidden>
+    </div>
+  </div>
+  <div id="status"></div>
+  <div id="dock" hidden>
+    <span class="name" id="dockName"></span>
+    <button id="rotL">⟲ 15°</button>
+    <button id="rotR">⟳ 15°</button>
+    <button id="renameBtn">Label</button>
+    <button id="deleteBtn" class="danger">Delete</button>
+    <button id="deselectBtn">Done</button>
+  </div>
+</div>
+
+<div id="shot" hidden>
+  <div class="shot-card">
+    <img id="shotImg" alt="Board screenshot">
+    <p>Press and hold the picture to save it.</p>
+    <button id="shotClose">Close</button>
+  </div>
+</div>
+
+<script>
+const SIDE_COLORS = { blue: '#2f74d0', red: '#c83a3a' };
+const MIN_ZOOM = 1, MAX_ZOOM = 4;
+
+// Spawn menu: category -> units inside it.
+const UNIT_GROUPS = {
+  infantry: { label: 'Infantry', units: [
+    ['militia', 'Militia'],
+    ['line', 'Line infantry'],
+    ['grenadier', 'Grenadiers'],
+    ['guard', 'Guard'],
+    ['skirmisher', 'Skirmishers'],
+    ['rifle', 'Riflemen']
+  ] },
+  cavalry: { label: 'Cavalry', units: [['hussar', 'Hussars'], ['lancer', 'Lancers'], ['cuirassier', 'Cuirassiers']] },
+  artillery: { label: 'Artillery', units: [['artillery', 'Artillery']] }
+};
+const UNIT_LABELS = {};
+for (const g of Object.values(UNIT_GROUPS)) for (const [t, l] of g.units) UNIT_LABELS[t] = l;
+
+const state = { units: [], selectedId: null, side: null, group: null, type: null, nextId: 1 };
+const view = { s: 1, tx: 0, ty: 0 };
+
+const stageEl = document.getElementById('stage');
+const worldEl = document.getElementById('world');
+const mapEl = document.getElementById('map');
+const imgEl = document.getElementById('mapimg');
+const blankEl = document.getElementById('blank');
+const statusEl = document.getElementById('status');
+const dockEl = document.getElementById('dock');
+const dockName = document.getElementById('dockName');
+const groupRow = document.getElementById('groupRow');
+const unitRow = document.getElementById('unitRow');
+
+// Symbols drawn in a 40x24 box (wide rectangle). The facing arrow sits on the top edge.
+function wedges(color) {
+  return `<polygon points="1,1 1,23 20,12" fill="${color}"/><polygon points="39,1 39,23 20,12" fill="${color}"/>`;
+}
+
+// Cavalry: a diagonal from top-left to bottom-right; the lower triangle is filled with the class colour.
+function splitFill(color) {
+  return `<polygon points="1,1 1,23 39,23" fill="${color}"/><path d="M1 1 L39 23" stroke="#111" stroke-width="2" fill="none"/>`;
+}
+
+function symbol(side, type) {
+  const c = SIDE_COLORS[side];
+  const arrow = '<polygon points="20,-4 25,1 15,1" fill="#ffd54a" stroke="#222" stroke-width="1"/>';
+  const frame = (extra = '') =>
+    `<rect x="1" y="1" width="38" height="22" rx="2" fill="${c}" stroke="#111" stroke-width="1.5" ${extra}/>`;
+  const X = '<path d="M1 1 L39 23 M39 1 L1 23" stroke="#fff" stroke-width="2" fill="none"/>';
+  let inner;
+  switch (type) {
+    case 'militia':
+      inner = frame();
+      break;
+    case 'line':
+      inner = frame() + X;
+      break;
+    case 'grenadier':
+      inner = frame() + wedges('#fff') + X;
+      break;
+    case 'guard':
+      inner = frame() + wedges('#444') + X;
+      break;
+    case 'skirmisher':
+      inner = frame('stroke-dasharray="3 2"') + '<path d="M1 1 L39 23 M39 1 L1 23" stroke="#fff" stroke-width="1.5" fill="none"/>';
+      break;
+    case 'rifle':
+      inner = frame() + '<path d="M1 23 L39 1" stroke="#fff" stroke-width="2" fill="none"/>';
+      break;
+    case 'hussar':
+      inner = frame() + splitFill('#fff');
+      break;
+    case 'lancer':
+      inner = frame() + splitFill('#888');
+      break;
+    case 'cuirassier':
+      inner = frame() + splitFill('#111');
+      break;
+    case 'artillery':
+      inner = frame() + '<circle cx="20" cy="12" r="7" fill="#fff"/>';
+      break;
+  }
+  return `<svg viewBox="0 0 40 24">${arrow}${inner}</svg>`;
+}
+
+function escapeHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+const norm = a => ((a % 360) + 360) % 360;
+const getUnit = id => state.units.find(u => u.id === id);
+const selectedUnit = () => getUnit(state.selectedId);
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+// ----- Camera (two fingers only) -----
+function stageCenter() {
+  const r = stageEl.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+function clampView() {
+  const maxX = Math.max(0, (mapEl.offsetWidth * view.s - stageEl.clientWidth) / 2);
+  const maxY = Math.max(0, (mapEl.offsetHeight * view.s - stageEl.clientHeight) / 2);
+  view.tx = clamp(view.tx, -maxX, maxX);
+  view.ty = clamp(view.ty, -maxY, maxY);
+}
+
+function applyView() {
+  view.s = clamp(view.s, MIN_ZOOM, MAX_ZOOM);
+  clampView();
+  worldEl.style.transform = `translate(${view.tx}px, ${view.ty}px) scale(${view.s})`;
+}
+
+function resetView() {
+  view.s = 1; view.tx = 0; view.ty = 0;
+  applyView();
+}
+
+// ----- Units -----
+function makeUnitEl(u) {
+  const el = document.createElement('div');
+  el.className = 'unit' + (u.id === state.selectedId ? ' selected' : '');
+  el.dataset.id = u.id;
+  el.style.left = u.x + '%';
+  el.style.top = u.y + '%';
+  el.innerHTML =
+    `<div class="body" style="transform:rotate(${u.angle}deg)">${symbol(u.side, u.type)}<div class="handle"></div></div>` +
+    (u.label ? `<div class="label">${escapeHtml(u.label)}</div>` : '');
+  return el;
+}
+
+function render() {
+  mapEl.querySelectorAll('.unit').forEach(n => n.remove());
+  for (const u of state.units) mapEl.appendChild(makeUnitEl(u));
+  updateControls();
+}
+
+function setSelection(id) {
+  state.selectedId = id;
+  mapEl.querySelectorAll('.unit').forEach(el => el.classList.toggle('selected', +el.dataset.id === id));
+  updateControls();
+}
+
+function mkBtn(text, cls) {
+  const b = document.createElement('button');
+  b.textContent = text;
+  if (cls) b.className = cls;
+  return b;
+}
+
+// Spawn menu: side buttons are always visible; categories appear after a side; units appear after a category.
+// Tapping an active category or unit turns it off again.
+function renderSpawnMenu() {
+  document.querySelectorAll('[data-side]').forEach(b =>
+    b.classList.toggle('active', b.dataset.side === state.side));
+
+  groupRow.innerHTML = '';
+  groupRow.hidden = !state.side;
+  if (state.side) {
+    const lab = document.createElement('span');
+    lab.className = 'chip-label';
+    lab.textContent = 'Type';
+    groupRow.appendChild(lab);
+    for (const [key, g] of Object.entries(UNIT_GROUPS)) {
+      const b = mkBtn(g.label, 'chip' + (state.group === key ? ' active' : ''));
+      b.onclick = () => {
+        state.group = state.group === key ? null : key;
+        renderSpawnMenu();
+      };
+      groupRow.appendChild(b);
+    }
+  }
+
+  unitRow.innerHTML = '';
+  unitRow.hidden = !(state.side && state.group);
+  if (state.side && state.group) {
+    const lab = document.createElement('span');
+    lab.className = 'chip-label';
+    lab.textContent = 'Unit';
+    unitRow.appendChild(lab);
+    for (const [type, label] of UNIT_GROUPS[state.group].units) {
+      const b = mkBtn(label, 'chip' + (state.type === type ? ' active' : ''));
+      b.onclick = () => {
+        state.type = state.type === type ? null : type;
+        setSelection(null);
+        renderSpawnMenu();
+      };
+      unitRow.appendChild(b);
+    }
+  }
+  updateControls();
+}
+
+function updateControls() {
+  const u = selectedUnit();
+  const has = !!u;
+  dockEl.hidden = !has;
+  if (has) {
+    dockName.innerHTML = `<span class="dot" style="background:${SIDE_COLORS[u.side]}"></span><b>${UNIT_LABELS[u.type]}</b>`;
+  }
+  mapEl.querySelectorAll('.unit').forEach(el => el.classList.toggle('selected', +el.dataset.id === state.selectedId));
+
+  if (state.type && state.side) {
+    statusEl.textContent = `Tap the map to place a ${state.side} ${UNIT_LABELS[state.type].toLowerCase()}. Tap its chip again to stop.`;
+  } else if (has) {
+    statusEl.textContent = 'Drag to move. Drag the yellow handle to rotate. Use Label to name it.';
+  } else if (!state.side) {
+    statusEl.textContent = 'Pick Blue or Red to spawn units. Two fingers pan and pinch to zoom.';
+  } else {
+    statusEl.textContent = 'Pick a type, then a unit, then tap the map to place it.';
+  }
+}
+
+function setSide(side) {
+  if (state.side === side) {
+    state.side = null;
+    state.group = null;
+    state.type = null;
+  } else {
+    state.side = side;
+  }
+  renderSpawnMenu();
+}
+
+function rotateUnitEl(u) {
+  const el = mapEl.querySelector(`.unit[data-id="${u.id}"] .body`);
+  if (el) el.style.transform = `rotate(${u.angle}deg)`;
+}
+
+function rotateSelected(delta) {
+  const u = selectedUnit();
+  if (!u) return;
+  u.angle = norm(u.angle + delta);
+  rotateUnitEl(u);
+}
+
+function deleteSelected() {
+  const u = selectedUnit();
+  if (!u) return;
+  state.units = state.units.filter(x => x.id !== u.id);
+  state.selectedId = null;
+  render();
+}
+
+// Percent coordinates on the map, taken from the transformed rect so zoom and pan are handled.
+function toPercent(clientX, clientY) {
+  const r = mapEl.getBoundingClientRect();
+  return {
+    x: (clientX - r.left) / r.width * 100,
+    y: (clientY - r.top) / r.height * 100
+  };
+}
+
+// ----- Touch gestures -----
+// One finger: only units (drag, rotate) and taps on the map (place or deselect).
+// Two fingers: camera (pan and pinch zoom). Nothing else moves the camera.
+let active = null;                 // {move(ev), up()} for a unit drag or rotate
+const touches = new Map();         // pointerId -> {x, y}
+let gesture = null;                // {type:'tap', id, sx, sy, moved} | {type:'camera', ...} | null
+
+function startCamera() {
+  const [a, b] = [...touches.values()];
+  const c = stageCenter();
+  const mx = (a.x + b.x) / 2 - c.x, my = (a.y + b.y) / 2 - c.y;
+  gesture = {
+    type: 'camera',
+    d0: Math.hypot(a.x - b.x, a.y - b.y),
+    s0: view.s,
+    // The map point under the fingers at the start stays under them.
+    lx: (mx - view.tx) / view.s,
+    ly: (my - view.ty) / view.s
+  };
+}
+
+function updateCamera() {
+  const [a, b] = [...touches.values()];
+  const c = stageCenter();
+  const mx = (a.x + b.x) / 2 - c.x, my = (a.y + b.y) / 2 - c.y;
+  const d = Math.hypot(a.x - b.x, a.y - b.y);
+  view.s = clamp(gesture.s0 * d / gesture.d0, MIN_ZOOM, MAX_ZOOM);
+  view.tx = mx - gesture.lx * view.s;
+  view.ty = my - gesture.ly * view.s;
+  applyView();
+}
+
+function startDrag(e, el, u) {
+  const p = toPercent(e.clientX, e.clientY);
+  const dx = u.x - p.x, dy = u.y - p.y;
+  active = {
+    move(ev) {
+      const q = toPercent(ev.clientX, ev.clientY);
+      u.x = clamp(q.x + dx, 0, 100);
+      u.y = clamp(q.y + dy, 0, 100);
+      el.style.left = u.x + '%';
+      el.style.top = u.y + '%';
+    },
+    up() { render(); }
+  };
+}
+
+function startRotate(el, u) {
+  active = {
+    move(ev) {
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      u.angle = norm(Math.round(Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180 / Math.PI + 90));
+      rotateUnitEl(u);
+    },
+    up() { render(); }
+  };
+}
+
+function placeUnit(e) {
+  const p = toPercent(e.clientX, e.clientY);
+  state.units.push({ id: state.nextId++, side: state.side, type: state.type, x: p.x, y: p.y, angle: 0, label: '' });
+  render();
+}
+
+function renameSelected() {
+  const u = selectedUnit();
+  if (!u) return;
+  const el = mapEl.querySelector(`.unit[data-id="${u.id}"]`);
+  const box = document.createElement('input');
+  box.type = 'text';
+  box.value = u.label;
+  box.maxLength = 24;
+  box.placeholder = 'Label';
+  box.style.cssText = 'position:absolute;left:50%;top:12px;transform:translateX(-50%);width:120px;font-size:14px;z-index:5;';
+  el.appendChild(box);
+  box.focus();
+  box.select();
+  let done = false;
+  const finish = save => {
+    if (done) return;
+    done = true;
+    if (save) u.label = box.value.trim();
+    render();
+  };
+  box.addEventListener('keydown', ev => {
+    ev.stopPropagation();
+    if (ev.key === 'Enter') finish(true);
+    if (ev.key === 'Escape') finish(false);
+  });
+  box.addEventListener('blur', () => finish(true));
+}
+
+function handleTap(e) {
+  if (state.type && state.side) placeUnit(e);
+  else setSelection(null);
+}
+
+stageEl.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse') return;                       // touch only
+  if (e.target.closest('#dock, #status, button, input')) return;
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+  if (touches.size >= 2) {
+    // A second finger switches to camera control and cancels any unit action.
+    if (active) { active = null; render(); }
+    startCamera();
+    return;
+  }
+
+  const unitEl = e.target.closest('.unit');
+  if (unitEl) {
+    const u = getUnit(+unitEl.dataset.id);
+    if (!u) return;
+    state.type = null;
+    renderSpawnMenu();
+    setSelection(u.id);
+    gesture = { type: 'none' };
+    if (e.target.closest('.handle')) startRotate(unitEl, u);
+    else startDrag(e, unitEl, u);
+    return;
+  }
+  gesture = { type: 'tap', id: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false };
+});
+
+window.addEventListener('pointermove', e => {
+  if (!touches.has(e.pointerId)) return;
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+  if (touches.size >= 2) {
+    if (gesture && gesture.type === 'camera') updateCamera();
+    return;
+  }
+  if (active) { active.move(e); return; }
+  if (gesture && gesture.type === 'tap' && e.pointerId === gesture.id) {
+    if (Math.hypot(e.clientX - gesture.sx, e.clientY - gesture.sy) > 8) gesture.moved = true;
+  }
+});
+
+function endPointer(e) {
+  if (!touches.has(e.pointerId)) return;
+  const wasTap = gesture && gesture.type === 'tap' && gesture.id === e.pointerId
+    && !gesture.moved && touches.size === 1;
+  touches.delete(e.pointerId);
+  if (active) { const a = active; active = null; a.up(); }
+  if (wasTap) handleTap(e);
+  if (touches.size === 0) gesture = null;
+  else if (touches.size === 1 && gesture && gesture.type === 'camera') gesture = { type: 'none' };
+}
+window.addEventListener('pointerup', endPointer);
+window.addEventListener('pointercancel', endPointer);
+
+// ----- Dock and toolbar -----
+document.querySelectorAll('[data-side]').forEach(b => b.onclick = () => setSide(b.dataset.side));
+document.getElementById('renameBtn').onclick = renameSelected;
+document.getElementById('rotL').onclick = () => rotateSelected(-15);
+document.getElementById('rotR').onclick = () => rotateSelected(15);
+document.getElementById('deleteBtn').onclick = deleteSelected;
+document.getElementById('deselectBtn').onclick = () => setSelection(null);
+document.getElementById('fitBtn').onclick = resetView;
+// Two taps instead of confirm(), which the viewer blocks.
+let clearArmed = null;
+document.getElementById('clearBtn').onclick = e => {
+  const btn = e.currentTarget;
+  if (!clearArmed) {
+    btn.textContent = 'Tap again to clear';
+    clearArmed = setTimeout(() => { clearArmed = null; btn.textContent = 'Clear'; }, 3000);
+    return;
+  }
+  clearTimeout(clearArmed);
+  clearArmed = null;
+  btn.textContent = 'Clear';
+  state.units = [];
+  state.selectedId = null;
+  render();
+};
+
+// ----- Board screenshot (map image and units only, cropped to the map) -----
+function svgForExport(side, type) {
+  return symbol(side, type)
+    .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')
+    .replace('viewBox="0 0 40 24"', 'viewBox="-2 -4 44 32"');
+}
+
+function loadSvgImage(svg) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  });
+}
+
+async function captureBoard() {
+  const dispW = mapEl.offsetWidth, dispH = mapEl.offsetHeight;
+  const hasImg = !imgEl.hidden && imgEl.naturalWidth > 0;
+  const W = hasImg ? imgEl.naturalWidth : dispW * 2;
+  const H = hasImg ? imgEl.naturalHeight : dispH * 2;
+  const f = W / dispW;               // export pixels per on-screen CSS pixel
+  const k = 15 * f / 40;             // export pixels per symbol unit (unit is 15x9 on screen)
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (hasImg) ctx.drawImage(imgEl, 0, 0, W, H);
+  else { ctx.fillStyle = '#3b4a2f'; ctx.fillRect(0, 0, W, H); }
+
+  const keys = [...new Set(state.units.map(u => u.side + '|' + u.type))];
+  const images = {};
+  await Promise.all(keys.map(async key => {
+    const [side, type] = key.split('|');
+    images[key] = await loadSvgImage(svgForExport(side, type));
+  }));
+
+  for (const u of state.units) {
+    const x = u.x / 100 * W, y = u.y / 100 * H;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(u.angle * Math.PI / 180);
+    ctx.drawImage(images[u.side + '|' + u.type], -22 * k, -16 * k, 44 * k, 32 * k);
+    ctx.restore();
+
+    if (u.label) {
+      const fs = 13 * f;
+      ctx.font = `${fs}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(u.label).width;
+      const padX = 5 * f, h = fs * 1.4, ly = y + 16.5 * f;
+      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+      ctx.fillRect(x - tw / 2 - padX, ly - h / 2, tw + padX * 2, h);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(u.label, x, ly);
+    }
+  }
+  return canvas;
+}
+
+let shotUrl = null;
+async function showScreenshot() {
+  const canvas = await captureBoard();
+  canvas.toBlob(blob => {
+    if (shotUrl) URL.revokeObjectURL(shotUrl);
+    shotUrl = URL.createObjectURL(blob);
+    document.getElementById('shotImg').src = shotUrl;
+    document.getElementById('shot').hidden = false;
+  }, 'image/png');
+}
+
+document.getElementById('shotBtn').onclick = showScreenshot;
+document.getElementById('shotClose').onclick = () => {
+  document.getElementById('shot').hidden = true;
+};
+
+// ----- Map image import and fitting -----
+function fitMap() {
+  const w = stageEl.clientWidth - 8;
+  const h = stageEl.clientHeight - 8;
+  if (!imgEl.hidden && imgEl.naturalWidth) {
+    imgEl.style.maxWidth = w + 'px';
+    imgEl.style.maxHeight = h + 'px';
+  } else {
+    const hh = Math.max(120, h);
+    blankEl.style.height = hh + 'px';
+    blankEl.style.width = Math.min(900, hh * 900 / 560, w) + 'px';
+  }
+  applyView();
+}
+
+// Maps come from the drop-down only. An empty value shows the blank board.
+function loadMap(src) {
+  resetView();
+  if (!src) {
+    imgEl.hidden = true;
+    imgEl.removeAttribute('src');
+    blankEl.hidden = false;
+  } else {
+    imgEl.onload = fitMap;
+    imgEl.src = src;
+    imgEl.hidden = false;
+    blankEl.hidden = true;
+  }
+  fitMap();
+}
+document.getElementById('mapSelect').onchange = e => loadMap(e.target.value);
+window.addEventListener('resize', fitMap);
+
+renderSpawnMenu();
+render();
+fitMap();
+</script>
+</body>
+</html>
