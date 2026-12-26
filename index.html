@@ -18,9 +18,12 @@
     .card p { font-size:.9rem; color:var(--muted); margin:0; }
     .donate { color:var(--muted); font-size:.95rem; margin-top:2rem; }
     .donate a { color:var(--accent); }
+    /* Invisible link in the top-left corner. No visible text, outline or hover state. */
+    .corner { position:fixed; top:0; left:0; width:44px; height:44px; display:block; opacity:0; z-index:20; -webkit-tap-highlight-color:transparent; }
   </style>
 </head>
 <body>
+  <a class="corner" href="blackpowder/" tabindex="-1" aria-hidden="true"></a>
   <main class="container">
     <h1>Free Online Tools</h1>
     <p class="intro">Searchable founding documents, broadcasts and simple browser tools. Nothing you type or upload is sent to a server.</p>
